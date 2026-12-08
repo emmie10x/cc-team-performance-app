@@ -1,0 +1,59 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+/auth.json
+
+# Composer dependencies
+/vendor/
+
+# Node dependencies
+/node_modules/
+
+# Laravel temporary files
+/public/hot
+/public/storage
+/bootstrap/cache/*.php
+!/bootstrap/cache/.gitignore
+
+/storage/*.key
+/storage/logs/*
+!/storage/logs/.gitignore
+
+/storage/framework/cache/*
+!/storage/framework/cache/.gitignore
+/storage/framework/cache/data/*
+/storage/framework/sessions/*
+!/storage/framework/sessions/.gitignore
+/storage/framework/views/*
+!/storage/framework/views/.gitignore
+/storage/framework/testing/*
+
+# Runtime uploads - preserve on production during deployment
+/storage/app/private/*
+/storage/app/public/*
+
+# Testing and development
+/.phpunit.cache/
+/.phpunit.result.cache
+
+# Editor and operating system files
+/.idea/
+/.vscode/
+.DS_Store
+Thumbs.db
+*.log
+
+
+@'
+
+# Old hosting and diagnostic files
+/diagnostics/
+/index2.html
+/files for your website should be uploaded here!
+'@ | Add-Content .gitignore# Old hosting and diagnostic files
+/diagnostics/
+/index2.html
+/files for your website should be uploaded here!
+/public/opcache-reset.php
+/public/smtp-test-990729.php

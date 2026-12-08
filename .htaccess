@@ -1,0 +1,10 @@
+RewriteEngine On
+
+# Serve Laravel storage files
+RewriteRule ^storage/(.*)$ storage/app/public/$1 [L]
+
+# Do not rewrite requests already inside /public
+RewriteCond %{REQUEST_URI} !^/public/
+
+# Send all other requests to Laravel's public directory
+RewriteRule ^(.*)$ public/$1 [L]
