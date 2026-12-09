@@ -1,0 +1,290 @@
+<?php
+
+namespace App\Exports;
+
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Maatwebsite\Excel\Concerns\FromCollection;
+use Maatwebsite\Excel\Concerns\ShouldAutoSize;
+use Maatwebsite\Excel\Concerns\WithHeadings;
+
+class QAAuditHistoryExport implements
+    FromCollection,
+    WithHeadings,
+    ShouldAutoSize
+{
+    protected array $teamIds;
+
+    protected $periodStart;
+
+    protected $periodEnd;
+
+    protected $selectedTeamId;
+
+    protected $selectedCounsellorId;
+
+    protected string $selectedAuditType;
+
+    protected string $selectedAqsStatus;
+
+    public function __construct(
+        array $teamIds,
+        $periodStart,
+        $periodEnd,
+        $selectedTeamId = null,
+        $selectedCounsellorId = null,
+        string $selectedAuditType = 'all',
+        string $selectedAqsStatus = 'all'
+    ) {
+        $this->teamIds = $teamIds;
+        $this->periodStart = $periodStart;
+        $this->periodEnd = $periodEnd;
+        $this->selectedTeamId = $selectedTeamId;
+        $this->selectedCounsellorId = $selectedCounsellorId;
+        $this->selectedAuditType = $selectedAuditType;
+        $this->selectedAqsStatus = $selectedAqsStatus;
+    }
+
+    public function collection(): Collection
+    {
+        $query = DB::table('qa_audits')
+            ->join(
+                'counsellors',
+                'counsellors.id',
+                '=',
+                'qa_audits.counsellor_id'
+            )
+            ->join(
+                'teams',
+                'teams.id',
+                '=',
+                'qa_audits.team_id'
+            )
+            ->join(
+                'users',
+                'users.id',
+                '=',
+                'qa_audits.qa_user_id'
+            )
+            ->whereIn(
+                'qa_audits.team_id',
+                $this->teamIds
+            )
+            ->whereBetween(
+                'qa_audits.audited_at',
+                [
+                    $this->periodStart,
+                    $this->periodEnd,
+                ]
+            )
+            ->select([
+                'qa_audits.*',
+                'counsellors.name as counsellor_name',
+                'teams.name as team_name',
+                'users.name as qa_name',
+            ]);
+
+        if (
+            $this->selectedTeamId !== null &&
+            $this->selectedTeamId !== ''
+        ) {
+            $query->where(
+                'qa_audits.team_id',
+                (int) $this->selectedTeamId
+            );
+        }
+
+        if (
+            $this->selectedCounsellorId !== null &&
+            $this->selectedCounsellorId !== ''
+        ) {
+            $query->where(
+                'qa_audits.counsellor_id',
+                (int) $this->selectedCounsellorId
+            );
+        }
+
+        if ($this->selectedAuditType !== 'all') {
+            $query->where(
+                'qa_audits.audit_type',
+                $this->selectedAuditType
+            );
+        }
+
+        if ($this->selectedAqsStatus !== 'all') {
+            $query->where(
+                'qa_audits.qa_status',
+                $this->selectedAqsStatus
+            );
+        }
+
+        $audits = $query
+            ->orderByDesc('qa_audits.audited_at')
+            ->get();
+
+        if ($audits->isEmpty()) {
+            return collect();
+        }
+
+        $auditIds = $audits
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        $parameters = DB::table('qa_audit_parameters')
+            ->whereIn('qa_audit_id', $auditIds)
+            ->orderBy('parameter_code')
+            ->get()
+            ->groupBy('qa_audit_id');
+
+        return $audits->map(
+            function ($audit) use ($parameters) {
+
+                $auditParameters =
+                    $parameters->get(
+                        $audit->id,
+                        collect()
+                    );
+
+                $ratings = [];
+                $reasons = [];
+
+                foreach (range('A', 'H') as $code) {
+
+                    $parameter =
+                        $auditParameters->firstWhere(
+                            'parameter_code',
+                            $code
+                        );
+
+                    $ratings[$code] =
+                        $parameter?->rating ?? '';
+
+                    $reasons[$code] =
+                        $parameter?->detailed_reason ?? '';
+                }
+
+                return [
+                    'Audit Date' =>
+                        $audit->audited_at,
+
+                    'Counsellor' =>
+                        $audit->counsellor_name,
+
+                    'Team' =>
+                        $audit->team_name,
+
+                    'QA' =>
+                        $audit->qa_name,
+
+                    'Audit Type' =>
+                        ucfirst(
+                            $audit->audit_type ?? 'regular'
+                        ),
+
+                    'Student / Lead Phone Number' =>
+                        $audit->phone_number,
+
+                    'A Rating' =>
+                        $ratings['A'],
+
+                    'A Reason' =>
+                        $reasons['A'],
+
+                    'B Rating' =>
+                        $ratings['B'],
+
+                    'B Reason' =>
+                        $reasons['B'],
+
+                    'C Rating' =>
+                        $ratings['C'],
+
+                    'C Reason' =>
+                        $reasons['C'],
+
+                    'D Rating' =>
+                        $ratings['D'],
+
+                    'D Reason' =>
+                        $reasons['D'],
+
+                    'E Rating' =>
+                        $ratings['E'],
+
+                    'E Reason' =>
+                        $reasons['E'],
+
+                    'F Rating' =>
+                        $ratings['F'],
+
+                    'F Reason' =>
+                        $reasons['F'],
+
+                    'G Rating' =>
+                        $ratings['G'],
+
+                    'G Reason' =>
+                        $reasons['G'],
+
+                    'H Rating' =>
+                        $ratings['H'],
+
+                    'H Reason' =>
+                        $reasons['H'],
+
+                    'AQS' =>
+                        $audit->aqs_percentage,
+
+                    'Status' =>
+                        ucfirst(
+                            $audit->qa_status ?? ''
+                        ),
+
+                    'QA Feedback' =>
+                        $audit->feedback ?? '',
+                ];
+            }
+        );
+    }
+
+    public function headings(): array
+    {
+        return [
+            'Audit Date',
+            'Counsellor',
+            'Team',
+            'QA',
+            'Audit Type',
+            'Student / Lead Phone Number',
+
+            'A Rating',
+            'A Reason',
+
+            'B Rating',
+            'B Reason',
+
+            'C Rating',
+            'C Reason',
+
+            'D Rating',
+            'D Reason',
+
+            'E Rating',
+            'E Reason',
+
+            'F Rating',
+            'F Reason',
+
+            'G Rating',
+            'G Reason',
+
+            'H Rating',
+            'H Reason',
+
+            'AQS',
+            'Status',
+            'QA Feedback',
+        ];
+    }
+}
