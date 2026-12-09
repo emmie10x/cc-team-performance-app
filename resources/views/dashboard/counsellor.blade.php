@@ -385,15 +385,7 @@
         stroke: #edf1f6;
         stroke-width: 14;
         stroke-linecap: round;
-        transition: stroke .35s ease;
     }
-
-    /* Soft RAG tint for the unfilled / remaining part of each speedometer. */
-    .cd-gauge-track.red   { stroke: #f5dfe1; }
-    .cd-gauge-track.amber { stroke: #f5ead2; }
-    .cd-gauge-track.green { stroke: #deeee5; }
-    .cd-gauge-track.over  { stroke: #dcefeb; }
-    .cd-gauge-track.none  { stroke: #edf1f6; }
 
     .cd-gauge-progress {
         fill: none;
@@ -871,7 +863,7 @@
         border: 1px solid #dce8f7;
         border-radius: 10px;
         background: #f2f6fc;
-        cursor: pointer;
+        cursor: default;
         text-align: left;
         transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
     }
@@ -879,15 +871,6 @@
     .cd-day:hover {
         transform: translateY(-2px);
         box-shadow: 0 5px 12px rgba(37, 99, 235, .12);
-    }
-
-    .cd-day:focus-visible {
-        outline: 2px solid #2563eb;
-        outline-offset: 2px;
-    }
-
-    .cd-day:active {
-        transform: translateY(0);
     }
 
     .cd-day-label {
@@ -1925,248 +1908,6 @@
         .cd-team-body { padding: 12px; }
     }
 
-
-
-    /* =========================================================
-       TL CARD — SOFT, FRIENDLY IDENTITY PANEL
-       ========================================================= */
-    .cd-team-card {
-        margin-bottom: 15px;
-        overflow: hidden;
-        border: 1px solid #e0e8f2;
-        border-radius: 14px;
-        background: #fff;
-        box-shadow: 0 6px 18px rgba(37, 65, 103, .045);
-    }
-
-    /* The TL section has no separate title row; the profile is the only content. */
-    .cd-team-card .cd-team-body {
-        padding: 12px 16px 13px;
-    }
-
-    .cd-team-card .cd-team-body {
-        padding: 11px 16px 13px;
-    }
-
-    .cd-tl-profile {
-        position: relative;
-        display: flex;
-        min-height: 78px;
-        align-items: center;
-        gap: 14px;
-        overflow: hidden;
-        padding: 12px 15px;
-        border: 1px solid #e4eaf7;
-        border-radius: 12px;
-        background: linear-gradient(110deg, #f2f7ff 0%, #f8f7ff 58%, #fff8fc 100%);
-    }
-
-    /* A larger, professional identity tile replaces the decorative heart. */
-    .cd-tl-avatar {
-        position: relative;
-        z-index: 1;
-        display: flex;
-        width: 48px;
-        height: 48px;
-        flex: 0 0 48px;
-        align-items: center;
-        justify-content: center;
-        border: 1px solid #d9e5f6;
-        border-radius: 13px;
-        background: linear-gradient(145deg, #e5efff 0%, #edf0ff 100%);
-        color: #345f91;
-        box-shadow: inset 0 1px 0 rgba(255,255,255,.85), 0 3px 8px rgba(46,83,132,.06);
-    }
-
-    .cd-tl-avatar svg {
-        display: block;
-        width: 23px;
-        height: 23px;
-        stroke: currentColor;
-        stroke-width: 1.7;
-        fill: none;
-        stroke-linecap: round;
-        stroke-linejoin: round;
-    }
-
-    .cd-tl-profile::after {
-        content: "";
-        position: absolute;
-        top: -36px;
-        right: 42px;
-        width: 92px;
-        height: 92px;
-        border: 1px solid rgba(125, 151, 201, .10);
-        border-radius: 50%;
-        box-shadow: 0 0 0 13px rgba(125, 151, 201, .035);
-        pointer-events: none;
-    }
-
-    .cd-tl-info {
-        position: relative;
-        z-index: 1;
-        display: flex;
-        min-width: 0;
-        flex-direction: column;
-    }
-
-    /* Keep the label crisp and dark, with regular/medium typography. */
-    .cd-tl-label {
-        color: #111827;
-        font-size: 9px;
-        font-weight: 500;
-        letter-spacing: .055em;
-        line-height: 1.25;
-        text-transform: uppercase;
-    }
-
-    .cd-tl-name-row {
-        display: flex;
-        min-width: 0;
-        align-items: center;
-        gap: 7px;
-        margin-top: 4px;
-    }
-
-    .cd-tl-name {
-        overflow: hidden;
-        color: #111827;
-        font-size: 13px;
-        font-weight: 500;
-        line-height: 1.3;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    .cd-tl-empty {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 12px 13px;
-        border: 1px dashed #dce6f3;
-        border-radius: 11px;
-        background: #f9fbff;
-    }
-
-    .cd-tl-empty-icon {
-        display: flex;
-        width: 32px;
-        height: 32px;
-        flex: 0 0 32px;
-        align-items: center;
-        justify-content: center;
-        border-radius: 10px;
-        background: #edf4ff;
-        color: #7893c0;
-        font-size: 16px;
-    }
-
-    .cd-tl-empty-title {
-        color: #405672;
-        font-size: 11px;
-        font-weight: 500;
-    }
-
-    .cd-tl-empty-copy {
-        margin-top: 3px;
-        color: #91a0b4;
-        font-size: 9px;
-        font-weight: 400;
-        line-height: 1.4;
-    }
-
-    @media (max-width: 520px) {
-        .cd-team-card .cd-team-body { padding: 10px 11px 12px; }
-        .cd-tl-profile { min-height: 70px; gap: 10px; padding: 10px; }
-        .cd-tl-avatar { width: 44px; height: 44px; flex-basis: 44px; }
-        .cd-tl-avatar svg { width: 21px; height: 21px; }
-    }
-
-
-
-    /* =========================================================
-       PERFORMANCE PANEL HEIGHT BALANCE — DESKTOP
-       Keep the existing two-column dashboard layout, but make the
-       Monthly and Academic Year gauge cards share the full height
-       of the Academic Year Progress panel.
-       Tablet and mobile layouts continue using the existing rules.
-       ========================================================= */
-    @media (min-width: 1151px) {
-        .cd-main-grid {
-            align-items: stretch;
-        }
-
-        .cd-gauge-stack {
-            height: 100%;
-            min-height: 0;
-            align-self: stretch;
-            grid-template-rows: repeat(2, minmax(0, 1fr));
-        }
-
-        .cd-gauge-stack > .cd-gauge-card {
-            display: flex;
-            min-height: 0;
-            height: 100%;
-            flex-direction: column;
-        }
-
-        .cd-gauge-stack > .cd-gauge-card > .cd-gauge-body {
-            flex: 1 1 auto;
-            min-height: 0;
-            grid-template-rows: minmax(0, 1fr) auto;
-            align-content: stretch;
-        }
-
-        .cd-gauge-stack .cd-gauge-stats {
-            min-height: 0;
-            grid-template-rows: repeat(3, minmax(0, 1fr));
-            align-content: stretch;
-        }
-
-        .cd-gauge-stack .cd-gauge-stat {
-            display: flex;
-            min-height: 0;
-            flex-direction: column;
-            justify-content: center;
-        }
-
-        .cd-gauge-stack .cd-gauge-footnote {
-            align-self: end;
-            padding-top: 8px;
-        }
-    }
-
-
-
-    /* APPLICATION RULES HEADER ALIGNMENT — shared with QA and Super Admin */
-    .cd-header .cd-header-actions {
-        position: relative;
-        z-index: 2;
-        display: flex;
-        align-items: center;
-        justify-content: flex-end;
-        flex: 0 0 auto;
-        gap: 14px;
-        min-width: 0;
-    }
-
-    .cd-header .cd-header-actions .cd-header-profile {
-        position: relative;
-        z-index: 1;
-        flex: 0 0 auto;
-        margin: 0;
-    }
-
-    @media (max-width: 760px) {
-        .cd-header .cd-header-actions {
-            align-self: flex-end;
-            width: auto;
-            max-width: 100%;
-            flex-wrap: wrap;
-            gap: 12px;
-        }
-    }
-
 </style>
 @endpush
 
@@ -2247,14 +1988,10 @@
             <p class="cd-subtitle">Track your applications, target achievement and academic-year performance.</p>
         </div>
 
-        <div class="cd-header-actions">
-            @include('application-rules.partials.shortcut', ['appearance' => 'dark'])
-
-            <div class="cd-header-profile">
-                <div>
-                    <div class="cd-profile-name">{{ $counsellor->name }}</div>
-                    <div class="cd-profile-team">{{ $counsellor->team?->name ?? 'No Team Assigned' }}</div>
-                </div>
+        <div class="cd-header-profile">
+            <div>
+                <div class="cd-profile-name">{{ $counsellor->name }}</div>
+                <div class="cd-profile-team">{{ $counsellor->team?->name ?? 'No Team Assigned' }}</div>
             </div>
         </div>
     </header>
@@ -2309,41 +2046,25 @@
 
 
 
-    {{-- TL information --}}
+    {{-- Dedicated TL identity only. Counsellor performance and all other dashboard sections remain unchanged. --}}
     @php
         $teamLeader = $tlTeamContext['tl'] ?? null;
     @endphp
 
-    <section class="cd-card cd-team-card" aria-label="Team leader details">
+    <section class="cd-card cd-team-card" aria-labelledby="cdMyTlTeamTitle">
+        <div class="cd-card-header">
+            <h2 class="cd-card-title" id="cdMyTlTeamTitle">My Dedicated TL</h2>
+        </div>
+
         <div class="cd-team-body">
             @if($teamLeader)
-                <div class="cd-tl-profile">
-                    <div class="cd-tl-avatar" aria-hidden="true">
-                        <svg viewBox="0 0 24 24">
-                            <circle cx="12" cy="8" r="3.5"></circle>
-                            <path d="M5 20c.6-3.4 3.2-5.2 7-5.2s6.4 1.8 7 5.2"></path>
-                        </svg>
-                    </div>
-                    <div class="cd-tl-info">
-                        <span class="cd-tl-label" id="cdTlLabel">YOUR TEAM LEADER</span>
-                        <div class="cd-tl-name-row">
-                            <div class="cd-tl-name">{{ $teamLeader->name }}</div>
-                        </div>
+                <div class="cd-team-topline">
+                    <div class="cd-team-leader">
+                        <div class="cd-team-leader-name">{{ $teamLeader->name }}</div>
                     </div>
                 </div>
             @else
-                <div class="cd-tl-empty" aria-labelledby="cdTlEmptyTitle">
-                    <span class="cd-tl-empty-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="8" r="3.5"></circle>
-                            <path d="M5 20c.6-3.4 3.2-5.2 7-5.2s6.4 1.8 7 5.2"></path>
-                        </svg>
-                    </span>
-                    <div>
-                        <div class="cd-tl-empty-title" id="cdTlEmptyTitle">No TL assigned yet</div>
-                        <div class="cd-tl-empty-copy">Your team leader details will appear here once assigned.</div>
-                    </div>
-                </div>
+                <div class="cd-empty">No TL assigned</div>
             @endif
         </div>
     </section>
@@ -2374,7 +2095,7 @@
                         aria-label="Celebrate monthly target achievement"
                     >
                         <svg viewBox="0 0 420 240" role="img" aria-label="Monthly performance gauge">
-                            <path d="M 45 180 A 155 155 0 0 1 355 180" class="cd-gauge-track {{ $monthlyGaugeClass }}" pathLength="1000" />
+                            <path d="M 45 180 A 155 155 0 0 1 355 180" class="cd-gauge-track" pathLength="1000" />
 
                             <path
                                 d="M 45 180 A 155 155 0 0 1 355 180"
@@ -2482,7 +2203,7 @@
                         @endif
                     >
                         <svg viewBox="0 0 420 240" role="img" aria-label="Academic year performance gauge">
-                            <path d="M 45 180 A 155 155 0 0 1 355 180" class="cd-gauge-track {{ $yearlyGaugeClass }}" pathLength="1000" />
+                            <path d="M 45 180 A 155 155 0 0 1 355 180" class="cd-gauge-track" pathLength="1000" />
 
                             <path
                                 d="M 45 180 A 155 155 0 0 1 355 180"
@@ -2820,11 +2541,8 @@
                     data-daily-feedback
                     data-daily-value="{{ $dailyValue }}"
                     data-daily-date="{{ $day['date']->format('D, d M') }}"
-                    role="button"
-                    tabindex="0"
-                    aria-label="{{ $dailyValue > 0
-                        ? 'View congratulations for ' . number_format($dailyValue) . ' applications on ' . $day['date']->format('d M Y')
-                        : 'View daily application update for ' . $day['date']->format('d M Y') }}"
+                    role="group"
+                    aria-label="{{ number_format($dailyValue) }} applications on {{ $day['date']->format('d M Y') }}"
                 >
                     <div class="cd-day-label">{{ $day['date']->format('D') }}</div>
                     <div class="cd-day-value">{{ number_format($dailyValue) }}</div>
@@ -3039,14 +2757,16 @@ document.addEventListener('DOMContentLoaded', function () {
     function showDailyApplicationFeedback(count, dateLabel) {
         if (!celebrationOverlay || !popup) return;
 
+        // Keep the daily feedback visible for as long as the pointer stays
+        // over the day card. It must not disappear on a short timer.
         window.clearTimeout(hideOverlayTimer);
+        hideOverlayTimer = null;
         stopConfetti();
 
         const hasApplications = count > 0;
 
         popup.classList.toggle('is-no-activity', !hasApplications);
         popup.classList.toggle('is-success', hasApplications);
-
 
         if (popupTitle) {
             popupTitle.textContent = hasApplications
@@ -3066,12 +2786,14 @@ document.addEventListener('DOMContentLoaded', function () {
         popup.classList.remove('is-showing');
         void popup.offsetWidth;
         popup.classList.add('is-showing');
+    }
 
-        hideOverlayTimer = window.setTimeout(function () {
-            popup.classList.remove('is-showing');
-            celebrationOverlay.classList.remove('is-visible');
-            celebrationOverlay.setAttribute('aria-hidden', 'true');
-        }, 3000);
+    function hideDailyApplicationFeedback() {
+        if (!celebrationOverlay || !popup) return;
+
+        popup.classList.remove('is-showing');
+        celebrationOverlay.classList.remove('is-visible');
+        celebrationOverlay.setAttribute('aria-hidden', 'true');
     }
 
     document.querySelectorAll('[data-daily-feedback]').forEach(function (dayCard) {
@@ -3081,14 +2803,9 @@ document.addEventListener('DOMContentLoaded', function () {
             showDailyApplicationFeedback(count, dateLabel);
         }
 
-        dayCard.addEventListener('click', showFeedback);
-
-        dayCard.addEventListener('keydown', function (event) {
-            if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                showFeedback();
-            }
-        });
+        // Hover only: clicking or pressing a key does not open this feedback.
+        dayCard.addEventListener('mouseenter', showFeedback);
+        dayCard.addEventListener('mouseleave', hideDailyApplicationFeedback);
     });
 
     // Month cards and speedometers can request the same compact feedback popup.
@@ -3121,7 +2838,6 @@ document.addEventListener('DOMContentLoaded', function () {
     const gaugeCard = document.getElementById('cdMonthlyGaugeCard');
     const gaugeStage = document.getElementById('cdMonthlyGaugeStage');
     const gaugeProgress = document.getElementById('cdMonthlyGaugeProgress');
-    const gaugeTrack = document.querySelector('#cdMonthlyGaugeCard .cd-gauge-track');
     const gaugeNeedle = document.getElementById('cdMonthlyNeedle');
     const gaugeValue = document.getElementById('cdMonthlyValue');
     const gaugeStatus = document.getElementById('cdMonthlyStatus');
@@ -3184,13 +2900,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 gaugeCard.classList.remove('status-' + className);
             });
             gaugeCard.classList.add('status-' + status.className);
-        }
-
-        if (gaugeTrack) {
-            statusClasses.forEach(function (className) {
-                gaugeTrack.classList.remove(className);
-            });
-            gaugeTrack.classList.add(status.className);
         }
 
         if (gaugeProgress) {
