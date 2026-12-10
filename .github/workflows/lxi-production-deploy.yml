@@ -1,0 +1,409 @@
+
+name: CC Team Performance - LXI Production Deployment
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_production:
+        description: "Select DEPLOY to update the live website"
+        required: true
+        type: choice
+        options:
+          - NO
+          - DEPLOY
+        default: NO
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lxi-production-deployment
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event.inputs.confirm_production == 'DEPLOY'
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout approved production code
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Configure PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: bcmath, ctype, curl, dom, fileinfo, gd, intl, mbstring, openssl, pdo_mysql, tokenizer, xml, zip
+          coverage: none
+
+      - name: Install production dependencies
+        run: |
+          set -euo pipefail
+
+          composer install \
+            --no-dev \
+            --prefer-dist \
+            --no-interaction \
+            --no-progress \
+            --optimize-autoloader
+
+          composer check-platform-reqs --no-dev
+
+          php artisan --version
+
+      - name: Create production archive
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          ARCHIVE="$RUNNER_TEMP/lxi-production.tar.gz"
+
+          tar -czf "$ARCHIVE" \
+            --exclude='./.git' \
+            --exclude='./.github' \
+            --exclude='./.env' \
+            --exclude='./.env.*' \
+            --exclude='./auth.json' \
+            --exclude='./node_modules' \
+            --exclude='./diagnostics' \
+            --exclude='./index2.html' \
+            --exclude='./files for your website should be uploaded here!' \
+            --exclude='./storage' \
+            --exclude='./public/documents' \
+            --exclude='./public/images' \
+            --exclude='./public/.htaccess' \
+            --exclude='./.htaccess' \
+            --exclude='./database/database.sqlite' \
+            --exclude='./bootstrap/cache/config.php' \
+            --exclude='./bootstrap/cache/events.php' \
+            --exclude='./bootstrap/cache/routes-*.php' \
+            --exclude='./resources/views/dashboard-backup.blade.php' \
+            --exclude='./resources/views/counsellors-backup.blade.php' \
+            --exclude='./app/Exports/QAAuditHistoryExport.php.backup' \
+            --exclude='./public/opcache-reset.php' \
+            --exclude='./public/smtp-test-990729.php' \
+            -C "$GITHUB_WORKSPACE" .
+
+          if tar -tzf "$ARCHIVE" | grep -Eq '(^|/)\.env($|\.)'; then
+            echo "ERROR: Environment file detected."
+            exit 1
+          fi
+
+          tar -tzf "$ARCHIVE" | grep -Eq '(^|/)artisan$'
+          tar -tzf "$ARCHIVE" | grep -Eq '(^|/)vendor/autoload.php$'
+          tar -tzf "$ARCHIVE" | grep -Eq '(^|/)public/index.php$'
+
+          echo "Production archive created:"
+          ls -lh "$ARCHIVE"
+
+      - name: Prepare secure SSH connection
+        shell: bash
+        env:
+          LXI_HOST: ${{ secrets.LXI_HOST }}
+          LXI_PORT: ${{ secrets.LXI_PORT }}
+          LXI_KNOWN_HOSTS: ${{ secrets.LXI_KNOWN_HOSTS }}
+          LXI_SSH_PRIVATE_KEY: ${{ secrets.LXI_SSH_PRIVATE_KEY }}
+
+        run: |
+          set -euo pipefail
+
+          mkdir -p "$HOME/.ssh"
+          chmod 700 "$HOME/.ssh"
+
+          printf '%s\n' "$LXI_KNOWN_HOSTS" \
+            > "$HOME/.ssh/known_hosts"
+
+          printf '%s\n' "$LXI_SSH_PRIVATE_KEY" \
+            > "$HOME/.ssh/lxi_deploy"
+
+          chmod 600 "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/lxi_deploy"
+
+          ssh-keygen -y -f "$HOME/.ssh/lxi_deploy" >/dev/null
+
+      - name: Upload production archive to LXI
+        shell: bash
+        env:
+          LXI_HOST: ${{ secrets.LXI_HOST }}
+          LXI_PORT: ${{ secrets.LXI_PORT }}
+          LXI_USERNAME: ${{ secrets.LXI_USERNAME }}
+
+        run: |
+          set -euo pipefail
+
+          REMOTE_DIR="/workspace/cc-performance/github-actions-releases/${GITHUB_RUN_ID}"
+          REMOTE_ARCHIVE="${REMOTE_DIR}/release.tar.gz"
+
+          SSH_OPTS=(
+            -i "$HOME/.ssh/lxi_deploy"
+            -p "$LXI_PORT"
+            -o BatchMode=yes
+            -o IdentitiesOnly=yes
+            -o StrictHostKeyChecking=yes
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts"
+            -o ConnectTimeout=15
+          )
+
+          SFTP_OPTS=(
+            -i "$HOME/.ssh/lxi_deploy"
+            -P "$LXI_PORT"
+            -o BatchMode=yes
+            -o IdentitiesOnly=yes
+            -o StrictHostKeyChecking=yes
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts"
+          )
+
+          ssh "${SSH_OPTS[@]}" \
+            "$LXI_USERNAME@$LXI_HOST" \
+            "mkdir -p '$REMOTE_DIR/app'"
+
+          printf 'put "%s" "%s"\n' \
+            "$RUNNER_TEMP/lxi-production.tar.gz" \
+            "$REMOTE_ARCHIVE" |
+            sftp -b - "${SFTP_OPTS[@]}" \
+            "$LXI_USERNAME@$LXI_HOST"
+
+      - name: Backup and update live application
+        shell: bash
+        env:
+          LXI_HOST: ${{ secrets.LXI_HOST }}
+          LXI_PORT: ${{ secrets.LXI_PORT }}
+          LXI_USERNAME: ${{ secrets.LXI_USERNAME }}
+
+        run: |
+          set -euo pipefail
+
+          SSH_OPTS=(
+            -i "$HOME/.ssh/lxi_deploy"
+            -p "$LXI_PORT"
+            -o BatchMode=yes
+            -o IdentitiesOnly=yes
+            -o StrictHostKeyChecking=yes
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts"
+          )
+
+          ssh "${SSH_OPTS[@]}" \
+            "$LXI_USERNAME@$LXI_HOST" \
+            "RUN_ID='${GITHUB_RUN_ID}' bash -s" <<'REMOTE'
+
+          set -Eeuo pipefail
+
+          RUN_ID="$RUN_ID"
+
+          ROOT="/workspace/cc-performance"
+          LIVE="/workspace/public_html"
+
+          RELEASE="$ROOT/github-actions-releases/$RUN_ID"
+          APP="$RELEASE/app"
+          ARCHIVE="$RELEASE/release.tar.gz"
+
+          BACKUP_DIR="$ROOT/backups"
+          BACKUP="$BACKUP_DIR/public_html-before-$RUN_ID.tar.gz"
+          READY="$BACKUP_DIR/.backup-ready-$RUN_ID"
+
+          LOCK="$ROOT/.production-deploy-lock"
+
+          test -f "$LIVE/.env"
+          test -f "$LIVE/.htaccess"
+          test -f "$LIVE/artisan"
+          test -f "$ARCHIVE"
+
+          test -f "$APP/.gitignore" || true
+
+          mkdir -p "$APP"
+          tar -xzf "$ARCHIVE" -C "$APP"
+
+          test -f "$APP/artisan"
+          test -f "$APP/vendor/autoload.php"
+          test -f "$APP/public/index.php"
+
+          if find "$APP" -type f \
+              \( -name '.env' -o -name '.env.*' \) \
+              -print -quit | grep -q .; then
+            echo "ERROR: Environment file detected in deployment."
+            exit 1
+          fi
+
+          if ! mkdir "$LOCK" 2>/dev/null; then
+            echo "Another production deployment is running."
+            exit 1
+          fi
+
+          trap 'rmdir "$LOCK" 2>/dev/null || true' EXIT
+
+          umask 077
+
+          mkdir -p "$BACKUP_DIR"
+          chmod 700 "$BACKUP_DIR"
+
+          echo "Creating complete live website backup..."
+
+          tar -czf "$BACKUP" -C "$LIVE" .
+
+          tar -tzf "$BACKUP" >/dev/null
+          chmod 600 "$BACKUP"
+
+          touch "$READY"
+
+          echo "Backup successfully created: $BACKUP"
+
+          echo "Updating application files..."
+
+          # IMPORTANT:
+          # No --delete is used during normal deployment.
+          # Existing unrelated files are retained.
+
+          rsync -a --itemize-changes \
+            --exclude='/.env' \
+            --exclude='/.env.*' \
+            --exclude='/.htaccess' \
+            --exclude='/storage/***' \
+            --exclude='/public/.htaccess' \
+            --exclude='/public/documents/***' \
+            --exclude='/public/images/***' \
+            --exclude='/public/storage' \
+            --exclude='/database/database.sqlite' \
+            --exclude='/cc_performance_full_public_html_deployment/***' \
+            --exclude='/resources/views/*-backup.blade.php' \
+            --exclude='*.backup' \
+            --exclude='/index.html.backup' \
+            --exclude='/diagnostics/***' \
+            --exclude='/index2.html' \
+            "$APP/" "$LIVE/"
+
+          cd "$LIVE"
+
+          echo "Refreshing Laravel generated caches..."
+
+          php artisan config:clear --no-interaction
+          php artisan route:clear --no-interaction
+          php artisan view:clear --no-interaction
+          php artisan event:clear --no-interaction
+          php artisan package:discover --ansi --no-interaction
+
+          php artisan --version
+
+          echo "Application files updated successfully."
+          echo "No database migrations were executed."
+          echo "Existing production storage was preserved."
+
+          REMOTE
+
+      - name: Verify live website
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          SITE="https://admissionpulse.lxi.be"
+
+          echo "Checking homepage..."
+
+          HOME_STATUS=$(curl -sS -L \
+            -o /dev/null \
+            -w '%{http_code}' \
+            --max-time 30 "$SITE/")
+
+          echo "Homepage HTTP status: $HOME_STATUS"
+
+          if [[ "$HOME_STATUS" != "200" ]]; then
+            echo "Homepage health check failed."
+            exit 1
+          fi
+
+          echo "Checking environment file protection..."
+
+          ENV_STATUS=$(curl -sS \
+            -o /dev/null \
+            -w '%{http_code}' \
+            --max-time 20 "$SITE/.env")
+
+          echo ".env HTTP status: $ENV_STATUS"
+
+          if [[ "$ENV_STATUS" != "403" && "$ENV_STATUS" != "404" ]]; then
+            echo "ERROR: Environment file protection check failed."
+            exit 1
+          fi
+
+          echo "Production health checks passed."
+
+      - name: Roll back if deployment or health check fails
+        if: failure()
+        shell: bash
+        env:
+          LXI_HOST: ${{ secrets.LXI_HOST }}
+          LXI_PORT: ${{ secrets.LXI_PORT }}
+          LXI_USERNAME: ${{ secrets.LXI_USERNAME }}
+
+        run: |
+          set -euo pipefail
+
+          SSH_OPTS=(
+            -i "$HOME/.ssh/lxi_deploy"
+            -p "$LXI_PORT"
+            -o BatchMode=yes
+            -o IdentitiesOnly=yes
+            -o StrictHostKeyChecking=yes
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts"
+          )
+
+          ssh "${SSH_OPTS[@]}" \
+            "$LXI_USERNAME@$LXI_HOST" \
+            "RUN_ID='${GITHUB_RUN_ID}' bash -s" <<'REMOTE'
+
+          set -Eeuo pipefail
+
+          ROOT="/workspace/cc-performance"
+          LIVE="/workspace/public_html"
+
+          BACKUP_DIR="$ROOT/backups"
+          BACKUP="$BACKUP_DIR/public_html-before-$RUN_ID.tar.gz"
+          READY="$BACKUP_DIR/.backup-ready-$RUN_ID"
+
+          RESTORE="$ROOT/rollback-$RUN_ID"
+
+          if [ ! -s "$BACKUP" ] || [ ! -f "$READY" ]; then
+            echo "No completed backup exists. Rollback skipped."
+            exit 0
+          fi
+
+          echo "Restoring previous application version..."
+
+          mkdir -p "$RESTORE"
+          tar -xzf "$BACKUP" -C "$RESTORE"
+
+          # Full restoration of the prior application tree.
+          # Production data and configuration are protected.
+
+          rsync -a --delete \
+            --exclude='/.env' \
+            --exclude='/.env.*' \
+            --exclude='/.htaccess' \
+            --exclude='/storage/***' \
+            --exclude='/public/.htaccess' \
+            --exclude='/public/documents/***' \
+            --exclude='/public/images/***' \
+            --exclude='/public/storage' \
+            --exclude='/database/database.sqlite' \
+            --exclude='/cc_performance_full_public_html_deployment/***' \
+            --exclude='/resources/views/*-backup.blade.php' \
+            --exclude='*.backup' \
+            "$RESTORE/" "$LIVE/"
+
+          rm -rf "$RESTORE"
+
+          cd "$LIVE"
+
+          php artisan package:discover --ansi --no-interaction
+
+          php artisan --version
+
+          echo "Rollback completed."
+
+          REMOTE
+
+          echo "Check the live website and backup before retrying."
+
