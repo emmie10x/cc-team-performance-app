@@ -53,12 +53,14 @@ jobs:
           composer check-platform-reqs --no-dev
           php artisan --version
 
+
       - name: Create production archive
         shell: bash
         run: |
           set -euo pipefail
 
           ARCHIVE="$RUNNER_TEMP/lxi-production.tar.gz"
+          LIST="$RUNNER_TEMP/lxi-production-files.txt"
 
           tar -czf "$ARCHIVE" \
             --exclude='./.git' \
@@ -85,17 +87,24 @@ jobs:
             --exclude='*.backup' \
             -C "$GITHUB_WORKSPACE" .
 
-          if tar -tzf "$ARCHIVE" | grep -Eq '(^|/)\.env($|\.)'; then
+          echo "Validating production archive..."
+
+          tar -tzf "$ARCHIVE" > "$LIST"
+
+          if grep -Eq '(^|/)\.env($|\.)' "$LIST"; then
             echo "ERROR: Environment file found in archive."
             exit 1
           fi
 
-          tar -tzf "$ARCHIVE" | grep -Eq '(^|/)artisan$'
-          tar -tzf "$ARCHIVE" | grep -Eq '(^|/)vendor/autoload.php$'
-          tar -tzf "$ARCHIVE" | grep -Eq '(^|/)public/index.php$'
+          grep -Eq '(^|/)artisan$' "$LIST"
+          grep -Eq '(^|/)vendor/autoload.php$' "$LIST"
+          grep -Eq '(^|/)public/index.php$' "$LIST"
 
+          echo "Production archive validation successful."
           echo "Production archive successfully prepared."
+
           ls -lh "$ARCHIVE"
+
 
       - name: Prepare secure SSH connection
         shell: bash
