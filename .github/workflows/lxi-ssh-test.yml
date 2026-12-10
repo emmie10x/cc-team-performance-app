@@ -1,0 +1,77 @@
+
+name: LXI SSH Connection Test
+
+on:
+  push:
+    branches:
+      - feature/your-work
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ssh-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+
+    steps:
+      - name: Prepare SSH credentials
+        shell: bash
+        env:
+          LXI_HOST: ${{ secrets.LXI_HOST }}
+          LXI_PORT: ${{ secrets.LXI_PORT }}
+          LXI_USERNAME: ${{ secrets.LXI_USERNAME }}
+          LXI_KNOWN_HOSTS: ${{ secrets.LXI_KNOWN_HOSTS }}
+          LXI_SSH_PRIVATE_KEY: ${{ secrets.LXI_SSH_PRIVATE_KEY }}
+
+        run: |
+          set -euo pipefail
+
+          : "${LXI_HOST:?Missing LXI_HOST}"
+          : "${LXI_PORT:?Missing LXI_PORT}"
+          : "${LXI_USERNAME:?Missing LXI_USERNAME}"
+          : "${LXI_KNOWN_HOSTS:?Missing LXI_KNOWN_HOSTS}"
+          : "${LXI_SSH_PRIVATE_KEY:?Missing LXI_SSH_PRIVATE_KEY}"
+
+          mkdir -p "$HOME/.ssh"
+          chmod 700 "$HOME/.ssh"
+
+          printf '%s\n' "$LXI_KNOWN_HOSTS" \
+            > "$HOME/.ssh/known_hosts"
+
+          printf '%s\n' "$LXI_SSH_PRIVATE_KEY" \
+            > "$HOME/.ssh/lxi_deploy"
+
+          chmod 600 "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/lxi_deploy"
+
+          ssh-keygen -y -f "$HOME/.ssh/lxi_deploy" > /dev/null
+
+      - name: Verify LXI SSH connection
+        shell: bash
+        env:
+          LXI_HOST: ${{ secrets.LXI_HOST }}
+          LXI_PORT: ${{ secrets.LXI_PORT }}
+          LXI_USERNAME: ${{ secrets.LXI_USERNAME }}
+
+        run: |
+          set -euo pipefail
+
+          ssh \
+            -i "$HOME/.ssh/lxi_deploy" \
+            -p "$LXI_PORT" \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            -o ConnectTimeout=15 \
+            "$LXI_USERNAME@$LXI_HOST" \
+            'set -e;
+             echo "SSH authentication successful";
+             echo "Remote directory:";
+             pwd;
+             test -d /workspace/cc-performance;
+             echo "Deployment workspace exists";
+             test -d /workspace/public_html;
+             echo "Website directory exists"'
