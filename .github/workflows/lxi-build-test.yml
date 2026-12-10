@@ -1,0 +1,63 @@
+
+name: LXI Production Dependency Build Test
+
+on:
+  push:
+    branches:
+      - feature/your-work
+    paths:
+      - '.github/workflows/lxi-build-test.yml'
+      - 'composer.json'
+      - 'composer.lock'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout production code
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: bcmath, ctype, curl, dom, fileinfo, gd, intl, mbstring, openssl, pdo_mysql, tokenizer, xml, zip
+          coverage: none
+
+      - name: Validate Composer configuration
+        run: composer validate
+
+      - name: Install production dependencies
+        env:
+          APP_ENV: production
+        run: |
+          composer install \
+            --no-dev \
+            --prefer-dist \
+            --no-interaction \
+            --no-progress \
+            --optimize-autoloader
+
+      - name: Check production platform requirements
+        run: composer check-platform-reqs --no-dev
+
+      - name: Verify Laravel application
+        run: |
+          test -f vendor/autoload.php
+          test -f artisan
+          test -f public/index.php
+          php artisan --version
+
+          echo "Production dependency build successful."
+
+      - name: Report package size
+        run: |
+          du -sh vendor
+          du -sh public

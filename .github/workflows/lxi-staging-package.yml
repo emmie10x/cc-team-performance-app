@@ -1,0 +1,175 @@
+
+name: LXI Staging Package Test
+
+on:
+  push:
+    branches:
+      - feature/your-work
+    paths:
+      - '.github/workflows/lxi-staging-package.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout latest production code
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: bcmath, ctype, curl, dom, fileinfo, gd, intl, mbstring, openssl, pdo_mysql, tokenizer, xml, zip
+          coverage: none
+
+      - name: Install production dependencies
+        run: |
+          composer install \
+            --no-dev \
+            --prefer-dist \
+            --no-interaction \
+            --no-progress \
+            --optimize-autoloader
+
+          composer check-platform-reqs --no-dev
+          php artisan --version
+
+      - name: Create production archive
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          ARCHIVE="$RUNNER_TEMP/lxi-release.tar.gz"
+
+          tar -czf "$ARCHIVE" \
+            --exclude='./.git' \
+            --exclude='./.github' \
+            --exclude='./.env' \
+            --exclude='./.env.*' \
+            --exclude='./auth.json' \
+            --exclude='./node_modules' \
+            --exclude='./diagnostics' \
+            --exclude='./index2.html' \
+            --exclude='./files for your website should be uploaded here!' \
+            --exclude='./storage/logs/*' \
+            --exclude='./storage/framework/cache/*' \
+            --exclude='./storage/framework/sessions/*' \
+            --exclude='./storage/framework/views/*' \
+            --exclude='./storage/framework/testing/*' \
+            --exclude='./storage/app/private/*' \
+            --exclude='./storage/app/public/*' \
+            --exclude='./bootstrap/cache/*.php' \
+            --exclude='./public/opcache-reset.php' \
+            --exclude='./public/smtp-test-990729.php' \
+            --exclude='*.backup' \
+            --exclude='*-backup.blade.php' \
+            -C "$GITHUB_WORKSPACE" .
+
+          if tar -tzf "$ARCHIVE" | grep -E '(^|/)\.env($|\.)'; then
+            echo "ERROR: Environment file detected in archive."
+            exit 1
+          fi
+
+          tar -tzf "$ARCHIVE" | grep -E '(^|/)artisan$'
+          tar -tzf "$ARCHIVE" | grep -E '(^|/)vendor/autoload.php$'
+          tar -tzf "$ARCHIVE" | grep -E '(^|/)public/index.php$'
+
+          echo "Production archive created:"
+          ls -lh "$ARCHIVE"
+
+      - name: Prepare SSH credentials
+        shell: bash
+        env:
+          LXI_HOST: ${{ secrets.LXI_HOST }}
+          LXI_PORT: ${{ secrets.LXI_PORT }}
+          LXI_USERNAME: ${{ secrets.LXI_USERNAME }}
+          LXI_KNOWN_HOSTS: ${{ secrets.LXI_KNOWN_HOSTS }}
+          LXI_SSH_PRIVATE_KEY: ${{ secrets.LXI_SSH_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p "$HOME/.ssh"
+          chmod 700 "$HOME/.ssh"
+
+          printf '%s\n' "$LXI_KNOWN_HOSTS" \
+            > "$HOME/.ssh/known_hosts"
+
+          printf '%s\n' "$LXI_SSH_PRIVATE_KEY" \
+            > "$HOME/.ssh/lxi_deploy"
+
+          chmod 600 "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/lxi_deploy"
+
+          ssh-keygen -y -f "$HOME/.ssh/lxi_deploy" >/dev/null
+
+      - name: Upload archive to LXI staging
+        shell: bash
+        env:
+          LXI_HOST: ${{ secrets.LXI_HOST }}
+          LXI_PORT: ${{ secrets.LXI_PORT }}
+          LXI_USERNAME: ${{ secrets.LXI_USERNAME }}
+        run: |
+          set -euo pipefail
+
+          REMOTE_DIR="/workspace/cc-performance/github-actions-staging/${GITHUB_RUN_ID}"
+          REMOTE_ARCHIVE="${REMOTE_DIR}/release.tar.gz"
+
+          SSH_OPTS=(
+            -i "$HOME/.ssh/lxi_deploy"
+            -p "$LXI_PORT"
+            -o BatchMode=yes
+            -o IdentitiesOnly=yes
+            -o StrictHostKeyChecking=yes
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts"
+            -o ConnectTimeout=15
+          )
+
+          SFTP_OPTS=(
+            -i "$HOME/.ssh/lxi_deploy"
+            -P "$LXI_PORT"
+            -o BatchMode=yes
+            -o IdentitiesOnly=yes
+            -o StrictHostKeyChecking=yes
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts"
+          )
+
+          ssh "${SSH_OPTS[@]}" \
+            "$LXI_USERNAME@$LXI_HOST" \
+            "mkdir -p '$REMOTE_DIR/app'"
+
+          printf 'put "%s" "%s"\n' \
+            "$RUNNER_TEMP/lxi-release.tar.gz" \
+            "$REMOTE_ARCHIVE" |
+            sftp -b - "${SFTP_OPTS[@]}" "$LXI_USERNAME@$LXI_HOST"
+
+          ssh "${SSH_OPTS[@]}" \
+            "$LXI_USERNAME@$LXI_HOST" \
+            "set -e;
+             tar -xzf '$REMOTE_ARCHIVE' -C '$REMOTE_DIR/app';
+             test -f '$REMOTE_DIR/app/artisan';
+             test -f '$REMOTE_DIR/app/vendor/autoload.php';
+             test -f '$REMOTE_DIR/app/public/index.php';
+             test -f '$REMOTE_DIR/app/public/.htaccess';
+             if find '$REMOTE_DIR/app' -type f -name '.env' -print -quit | grep -q .; then
+                 echo 'ERROR: .env found in staging package';
+                 exit 1;
+             fi;
+             echo 'Staging extraction successful';
+             du -sh '$REMOTE_DIR/app';
+             rm -f '$REMOTE_ARCHIVE';
+             echo 'Temporary archive removed'"
+
+      - name: Report staging location
+        shell: bash
+        run: |
+          echo "Staging package successfully transferred."
+          echo "/workspace/cc-performance/github-actions-staging/${GITHUB_RUN_ID}/app"
+          echo "The live public_html directory was not modified."
