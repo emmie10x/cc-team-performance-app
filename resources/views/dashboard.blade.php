@@ -6725,6 +6725,122 @@
     }
 }
 
+
+
+/* =========================================================
+   DAILY PERFORMANCE — WHOLE-APPLICATION PRESENTATION
+   ========================================================= */
+.dashboard-page .daily-performance-panel .section-header h3 {
+    color: #172b45;
+    font-size: 14px;
+    font-weight: 500;
+}
+.dashboard-page .daily-performance-panel .section-header > div > span {
+    display: block;
+    margin-top: 5px;
+    color: #7b899b;
+    font-size: 10px;
+    font-weight: 400;
+    line-height: 1.5;
+}
+.dashboard-page .daily-performance-summary-box {
+    padding: 15px;
+    border: 1px solid #e5ebf3;
+    border-radius: 14px;
+    background: #ffffff;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, .035);
+}
+.dashboard-page .daily-performance-summary-box .daily-period-note {
+    margin: 0 2px 13px;
+    padding: 0 1px 11px;
+    border-bottom: 1px solid #edf1f6;
+    color: #8290a2;
+    font-size: 10px;
+    font-weight: 400;
+}
+.dashboard-page .daily-performance-summary-box .daily-period-note span:first-child {
+    color: #43546a;
+    font-weight: 500;
+}
+.dashboard-page .daily-performance-summary-box .daily-kpi-grid {
+    gap: 12px;
+}
+.dashboard-page .daily-performance-summary-box .daily-kpi-card {
+    min-height: 122px;
+    padding: 17px;
+    border: 1px solid #e7edf4;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, .025);
+}
+.dashboard-page .daily-performance-summary-box .daily-kpi-card .card-label {
+    color: #718096;
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: .075em;
+}
+.dashboard-page .daily-performance-summary-box .daily-kpi-card .card-value {
+    margin-top: 11px;
+    color: #172b45;
+    font-size: 28px;
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: -.025em;
+    font-variant-numeric: tabular-nums;
+}
+.dashboard-page .daily-performance-summary-box .daily-kpi-card .card-value.blue { color: #2563eb; }
+.dashboard-page .daily-performance-summary-box .daily-kpi-card .card-value.green { color: #15945a; }
+.dashboard-page .daily-performance-summary-box .daily-kpi-card .card-value.orange { color: #c47a21; }
+.dashboard-page .daily-performance-summary-box .daily-kpi-card .card-small {
+    margin-top: 8px;
+    color: #8996a7;
+    font-size: 10px;
+    font-weight: 400;
+    line-height: 1.45;
+}
+.dashboard-page .daily-plan-explainer {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 13px;
+    padding: 11px 13px;
+    border: 1px solid #e5edf8;
+    border-radius: 11px;
+    background: #f8fbff;
+}
+.dashboard-page .daily-plan-explainer-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 21px;
+    width: 21px;
+    height: 21px;
+    border: 1px solid #cfe0fb;
+    border-radius: 50%;
+    background: #edf5ff;
+    color: #3269bd;
+    font-size: 11px;
+    font-weight: 500;
+}
+.dashboard-page .daily-plan-explainer-copy { min-width: 0; }
+.dashboard-page .daily-plan-explainer-title {
+    color: #40536d;
+    font-size: 10px;
+    font-weight: 500;
+    line-height: 1.4;
+}
+.dashboard-page .daily-plan-explainer-text {
+    margin-top: 3px;
+    color: #7c8ba0;
+    font-size: 9px;
+    font-weight: 400;
+    line-height: 1.55;
+}
+@media (max-width: 650px) {
+    .dashboard-page .daily-performance-summary-box { padding: 11px; }
+    .dashboard-page .daily-performance-summary-box .daily-kpi-card { min-height: 105px; }
+    .dashboard-page .daily-plan-explainer { padding: 10px; }
+}
+
 </style>
 @endpush
 
@@ -7110,14 +7226,92 @@
 
         {{-- =========================================================
              DAILY PERFORMANCE — ADDITIVE SECTION
-             Existing KPI cards and charts above/below remain unchanged.
+             Whole-number daily goals are balanced to preserve the monthly total.
         ========================================================== --}}
+        @php
+        /*
+         * Applications are whole units, so do not present a fractional daily
+         * quota as if a counsellor/team can submit part of an application.
+         * Distribute the rounded monthly application target across working days
+         * using cumulative floors. This spreads the extra applications evenly
+         * and guarantees that all daily quotas add back up to the monthly target.
+         */
+        $dailyActualForCalculation = !empty($dailyPerformance['daily_entries_found'])
+            && ($dailyPerformance['daily_achieved'] ?? null) !== null
+            ? (float) $dailyPerformance['daily_achieved']
+            : null;
+
+        $dailyMonthlyTargetValue = max(0, (float) ($dailyPerformance['monthly_target'] ?? 0));
+        $dailyMonthlyTargetUnits = (int) round($dailyMonthlyTargetValue);
+        $dailyMonthWorkingDays = max(0, (int) ($dailyPerformance['month_working_days'] ?? 0));
+        $dailyAveragePace = $dailyMonthWorkingDays > 0
+            ? $dailyMonthlyTargetUnits / $dailyMonthWorkingDays
+            : (isset($dailyPerformance['daily_target']) ? (float) $dailyPerformance['daily_target'] : null);
+
+        $dailySelectedDate = !empty($dailyPerformance['date'])
+            ? \Carbon\Carbon::parse($dailyPerformance['date'])->startOfDay()
+            : null;
+
+        $dailyIsWorkingDay = $dailySelectedDate
+            ? ((array_key_exists('is_working_day', $dailyPerformance)
+                ? $dailyPerformance['is_working_day'] !== false
+                : true) && !$dailySelectedDate->isSunday())
+            : null;
+
+        $dailyWorkingDayIndex = 0;
+        if ($dailySelectedDate && $dailyIsWorkingDay && $dailyMonthWorkingDays > 0) {
+            $dailyCursor = $dailySelectedDate->copy()->startOfMonth();
+            while ($dailyCursor->lte($dailySelectedDate)) {
+                if (!$dailyCursor->isSunday()) {
+                    $dailyWorkingDayIndex++;
+                }
+                $dailyCursor->addDay();
+            }
+        }
+
+        $dailyOperationalTarget = null;
+        if (
+            $dailyIsWorkingDay
+            && $dailyMonthWorkingDays > 0
+            && $dailyWorkingDayIndex > 0
+            && $dailyWorkingDayIndex <= $dailyMonthWorkingDays
+            && $dailyMonthlyTargetUnits > 0
+        ) {
+            $dailyCurrentCumulativeTarget = (int) floor(
+                ($dailyWorkingDayIndex * $dailyMonthlyTargetUnits) / $dailyMonthWorkingDays
+            );
+            $dailyPreviousCumulativeTarget = (int) floor(
+                (($dailyWorkingDayIndex - 1) * $dailyMonthlyTargetUnits) / $dailyMonthWorkingDays
+            );
+            $dailyOperationalTarget = $dailyCurrentCumulativeTarget - $dailyPreviousCumulativeTarget;
+        }
+
+        $dailyPlanMinimum = ($dailyMonthWorkingDays > 0 && $dailyMonthlyTargetUnits > 0)
+            ? (int) floor($dailyMonthlyTargetUnits / $dailyMonthWorkingDays)
+            : null;
+        $dailyPlanMaximum = ($dailyMonthWorkingDays > 0 && $dailyMonthlyTargetUnits > 0)
+            ? (int) ceil($dailyMonthlyTargetUnits / $dailyMonthWorkingDays)
+            : null;
+        $dailyPlanRangeLabel = $dailyPlanMinimum !== null
+            ? ($dailyPlanMinimum === $dailyPlanMaximum
+                ? number_format($dailyPlanMinimum)
+                : number_format($dailyPlanMinimum) . '–' . number_format($dailyPlanMaximum))
+            : null;
+
+        $dailyOperationalGap = ($dailyOperationalTarget !== null && $dailyActualForCalculation !== null)
+            ? $dailyOperationalTarget - (int) round($dailyActualForCalculation)
+            : null;
+        $dailyOperationalPercentage = ($dailyOperationalTarget !== null && $dailyOperationalTarget > 0 && $dailyActualForCalculation !== null)
+            ? round(($dailyActualForCalculation / $dailyOperationalTarget) * 100, 1)
+            : null;
+
+        @endphp
         <section class="section-card daily-performance-panel">
             <div class="section-header daily-performance-header">
                 <div>
                     <h3>Daily Performance</h3>
                     <span>
-                        Daily target is the selected month's monthly target distributed across working days (Sundays excluded).
+                        Whole-number daily targets are balanced across working days, keeping the monthly target unchanged (Sundays excluded).
                     </span>
                 </div>
 
@@ -7190,12 +7384,24 @@
                 <div class="daily-kpi-grid">
                     <div class="card daily-kpi-card">
                         <div class="card-label">Daily Target</div>
-                        <div class="card-value blue">{{ number_format((float) ($dailyPerformance['daily_target'] ?? 0), 1) }}</div>
-                        <div class="card-small">
-                            @if(($dailyPerformance['is_working_day'] ?? null) === false)
-                                Sunday · no daily target
+                        <div class="card-value blue daily-target-value">
+                            @if($dailyOperationalTarget !== null)
+                                {{ number_format($dailyOperationalTarget) }}
+                            @elseif($dailyIsWorkingDay === false)
+                                —
+                            @elseif($dailyPlanRangeLabel !== null)
+                                {{ $dailyPlanRangeLabel }}
                             @else
-                                Average per working day
+                                —
+                            @endif
+                        </div>
+                        <div class="card-small">
+                            @if($dailyIsWorkingDay === false)
+                                Non-working day · no daily target
+                            @elseif($dailyOperationalTarget !== null)
+                                Whole applications planned for this date
+                            @else
+                                Whole-number daily planning range
                             @endif
                         </div>
                     </div>
@@ -7226,28 +7432,54 @@
 
                     <div class="card daily-kpi-card">
                         <div class="card-label">Daily Gap</div>
-                        <div class="card-value orange">
-                            @if(($dailyPerformance['daily_gap'] ?? null) !== null)
-                                {{ number_format((float) $dailyPerformance['daily_gap'], 1) }}
+                        <div class="card-value {{ $dailyOperationalGap !== null && $dailyOperationalGap <= 0 ? 'green' : 'orange' }}">
+                            @if($dailyOperationalGap !== null)
+                                {{ number_format(abs($dailyOperationalGap)) }}
                             @else
                                 —
                             @endif
                         </div>
-                        <div class="card-small">Applications remaining against daily pace</div>
+                        <div class="card-small">
+                            @if($dailyOperationalGap === null)
+                                Waiting for daily entry
+                            @elseif($dailyOperationalGap > 0)
+                                Applications still needed to meet today's plan
+                            @elseif($dailyOperationalGap < 0)
+                                Applications above today's plan
+                            @else
+                                Today's daily target achieved
+                            @endif
+                        </div>
                     </div>
 
                     <div class="card daily-kpi-card">
                         <div class="card-label">Daily Achievement</div>
                         <div class="card-value">
-                            @if(($dailyPerformance['daily_percentage'] ?? null) !== null)
-                                {{ number_format((float) $dailyPerformance['daily_percentage'], 1) }}%
+                            @if($dailyOperationalPercentage !== null)
+                                {{ number_format($dailyOperationalPercentage, 1) }}%
                             @else
                                 —
                             @endif
                         </div>
-                        <div class="card-small">Daily achieved against daily target</div>
+                        <div class="card-small">Achieved against today's whole-number target</div>
                     </div>
                 </div>
+
+                @if($dailyMonthlyTargetUnits > 0 && $dailyMonthWorkingDays > 0 && $dailyAveragePace !== null)
+                    <div class="daily-plan-explainer">
+                        <div class="daily-plan-explainer-icon" aria-hidden="true">i</div>
+                        <div class="daily-plan-explainer-copy">
+                            <div class="daily-plan-explainer-title">Why the daily target can be {{ $dailyPlanRangeLabel }} applications</div>
+                            <div class="daily-plan-explainer-text">
+                                {{ number_format($dailyMonthlyTargetUnits) }} monthly applications ÷
+                                {{ number_format($dailyMonthWorkingDays) }} working days =
+                                {{ number_format($dailyAveragePace, 1) }} on average. The daily plan uses whole applications
+                                and balances {{ $dailyPlanRangeLabel }} across the month, so the total stays at
+                                {{ number_format($dailyMonthlyTargetUnits) }}.
+                            </div>
+                        </div>
+                    </div>
+                @endif
                 </div>
             @else
                 <div class="daily-empty-state">
@@ -9037,10 +9269,11 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){const m=doc
         ['Total achieved (assigned + included unassigned)', (float) ($dashboardGaugeAchieved ?? 0)],
         ['Remaining target', (float) ($dashboardGaugeRemaining ?? 0)],
         ['Overall achievement %', (float) ($dashboardGaugePercentage ?? 0)],
-        ['Daily target', isset($dailyPerformance['daily_target']) ? (float) $dailyPerformance['daily_target'] : null],
+        ['Daily operational target', $dailyOperationalTarget],
+        ['Average daily pace (applications/day)', $dailyAveragePace],
         ['Daily achieved', $exportDailyAchieved],
-        ['Daily gap', isset($dailyPerformance['daily_gap']) ? (float) $dailyPerformance['daily_gap'] : null],
-        ['Daily achievement %', isset($dailyPerformance['daily_percentage']) ? (float) $dailyPerformance['daily_percentage'] : null],
+        ['Daily gap', $dailyOperationalGap],
+        ['Daily achievement %', $dailyOperationalPercentage],
     ];
 
     $dashboardExcelExportData = [
@@ -9114,14 +9347,15 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){const m=doc
                         'rows' => [
                             ['Selected Date', (string) ($dailyPerformance['date'] ?? 'Not available')],
                             ['Month', (string) ($dailyPerformance['month_label'] ?? $exportPeriodName)],
-                            ['Daily Target', isset($dailyPerformance['daily_target']) ? (float) $dailyPerformance['daily_target'] : null],
+                            ['Daily Operational Target', $dailyOperationalTarget],
+                            ['Average Daily Pace (applications/day)', $dailyAveragePace],
                             ['Daily Achieved (assigned + unassigned where team scope)', $exportDailyAchieved],
                             ['Unassigned Daily Applications (team reference)', (int) ($dailyPerformance['daily_unassigned'] ?? 0)],
                             ['Unassigned Daily Applications Included in Achieved', (int) ($dailyPerformance['daily_unassigned_included'] ?? 0)],
                             ['Monthly Unassigned Applications Through Selected Date (team reference)', (int) ($dailyPerformance['monthly_unassigned_to_date'] ?? 0)],
                             ['Monthly Unassigned Applications Included in Pace', (int) ($dailyPerformance['monthly_unassigned_included_to_date'] ?? 0)],
-                            ['Daily Gap', isset($dailyPerformance['daily_gap']) ? (float) $dailyPerformance['daily_gap'] : null],
-                            ['Daily Achievement %', isset($dailyPerformance['daily_percentage']) ? (float) $dailyPerformance['daily_percentage'] : null],
+                            ['Daily Gap', $dailyOperationalGap],
+                            ['Daily Achievement %', $dailyOperationalPercentage],
                             ['Working Day', array_key_exists('is_working_day', $dailyPerformance) ? ($dailyPerformance['is_working_day'] === false ? 'No' : 'Yes') : 'Not available'],
                             ['Daily Entries Reported', !empty($dailyPerformance['daily_entries_found']) ? 'Yes' : 'No'],
                             ['Working Days in Month', isset($dailyPerformance['month_working_days']) ? (int) $dailyPerformance['month_working_days'] : null],
@@ -9216,10 +9450,11 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){const m=doc
                 'rows' => [
                     ['Selected Date', (string) ($dailyPerformance['date'] ?? 'Not available')],
                     ['Month', (string) ($dailyPerformance['month_label'] ?? $exportPeriodName)],
-                    ['Daily Target', isset($dailyPerformance['daily_target']) ? (float) $dailyPerformance['daily_target'] : null],
+                    ['Daily Operational Target', $dailyOperationalTarget],
+                            ['Average Daily Pace (applications/day)', $dailyAveragePace],
                     ['Daily Achieved', $exportDailyAchieved],
-                    ['Daily Gap', isset($dailyPerformance['daily_gap']) ? (float) $dailyPerformance['daily_gap'] : null],
-                    ['Daily Achievement %', isset($dailyPerformance['daily_percentage']) ? (float) $dailyPerformance['daily_percentage'] : null],
+                    ['Daily Gap', $dailyOperationalGap],
+                    ['Daily Achievement %', $dailyOperationalPercentage],
                     ['Working Day', array_key_exists('is_working_day', $dailyPerformance) ? ($dailyPerformance['is_working_day'] === false ? 'No' : 'Yes') : 'Not available'],
                     ['Daily Entries Reported', !empty($dailyPerformance['daily_entries_found']) ? 'Yes' : 'No'],
                     ['Working Days in Month', isset($dailyPerformance['month_working_days']) ? (int) $dailyPerformance['month_working_days'] : null],
