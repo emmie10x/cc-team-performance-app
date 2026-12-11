@@ -2835,7 +2835,7 @@
     </div>
 </div>
 
-{{-- Keep the celebration overlay in the DOM so clicking any achieved month can launch it. --}}
+{{-- Shared overlay for daily-application hover feedback and target celebrations. --}}
 <div
         class="cd-screen-celebration"
         id="cdScreenCelebration"
@@ -2874,6 +2874,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const confettiContext = celebrationCanvas ? celebrationCanvas.getContext('2d') : null;
 
     let hideOverlayTimer = null;
+    let hideDailyFallbackTimer = null;
+    let dailyFeedbackActive = false;
     let confettiFrame = null;
     let confettiInterval = null;
     let confettiParticles = [];
@@ -3011,6 +3013,9 @@ document.addEventListener('DOMContentLoaded', function () {
     function playCelebration() {
         if (!celebrationOverlay || !popup) return;
 
+        // A target celebration takes priority over any daily hover message.
+        dailyFeedbackActive = false;
+        window.clearTimeout(hideDailyFallbackTimer);
         window.clearTimeout(hideOverlayTimer);
         stopConfetti();
 
@@ -3039,6 +3044,8 @@ document.addEventListener('DOMContentLoaded', function () {
     function showDailyApplicationFeedback(count, dateLabel) {
         if (!celebrationOverlay || !popup) return;
 
+        dailyFeedbackActive = true;
+        window.clearTimeout(hideDailyFallbackTimer);
         window.clearTimeout(hideOverlayTimer);
         stopConfetti();
 
@@ -3046,7 +3053,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
         popup.classList.toggle('is-no-activity', !hasApplications);
         popup.classList.toggle('is-success', hasApplications);
-
 
         if (popupTitle) {
             popupTitle.textContent = hasApplications
@@ -3066,12 +3072,16 @@ document.addEventListener('DOMContentLoaded', function () {
         popup.classList.remove('is-showing');
         void popup.offsetWidth;
         popup.classList.add('is-showing');
+    }
 
-        hideOverlayTimer = window.setTimeout(function () {
-            popup.classList.remove('is-showing');
-            celebrationOverlay.classList.remove('is-visible');
-            celebrationOverlay.setAttribute('aria-hidden', 'true');
-        }, 3000);
+    function hideDailyApplicationFeedback() {
+        if (!dailyFeedbackActive || !celebrationOverlay || !popup) return;
+
+        dailyFeedbackActive = false;
+        window.clearTimeout(hideDailyFallbackTimer);
+        popup.classList.remove('is-showing');
+        celebrationOverlay.classList.remove('is-visible');
+        celebrationOverlay.setAttribute('aria-hidden', 'true');
     }
 
     document.querySelectorAll('[data-daily-feedback]').forEach(function (dayCard) {
@@ -3081,7 +3091,30 @@ document.addEventListener('DOMContentLoaded', function () {
             showDailyApplicationFeedback(count, dateLabel);
         }
 
-        dayCard.addEventListener('click', showFeedback);
+        const supportsHover = window.matchMedia &&
+            window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+        if (supportsHover) {
+            // Desktop: display the feedback only while the pointer is over this day.
+            dayCard.addEventListener('mouseenter', showFeedback);
+            dayCard.addEventListener('mouseleave', hideDailyApplicationFeedback);
+        } else {
+            // Touch screens do not have hover, so keep a short tap-based fallback.
+            dayCard.addEventListener('click', function () {
+                showFeedback();
+                window.clearTimeout(hideDailyFallbackTimer);
+                hideDailyFallbackTimer = window.setTimeout(
+                    hideDailyApplicationFeedback,
+                    3000
+                );
+            });
+        }
+
+        // Keyboard users get the same information while the tile has visible focus.
+        dayCard.addEventListener('focus', function () {
+            if (dayCard.matches(':focus-visible')) showFeedback();
+        });
+        dayCard.addEventListener('blur', hideDailyApplicationFeedback);
 
         dayCard.addEventListener('keydown', function (event) {
             if (event.key === 'Enter' || event.key === ' ') {
