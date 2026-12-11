@@ -2,6 +2,8 @@
 
 @section('title', 'Super Admin Dashboard')
 
+{{-- TEMPORARY GIT SYNC TEST: 2026-12-11. Remove after push/pull verification. --}}
+
 @push('head')
 <style>
 /* =========================================================
