@@ -6712,6 +6712,19 @@
     }
 }
 
+
+/* =========================================================
+   TARGET VS ACHIEVED — GAUGE VERTICAL ALIGNMENT
+   Raise the complete gauge group slightly so its percentage
+   aligns more closely with the Total Target metric value.
+   Keep the compact/mobile stacked layout unchanged.
+   ========================================================= */
+@media (min-width: 681px) {
+    .dashboard-page .target-overview-card .target-gauge-visual {
+        transform: translateY(-18px) !important;
+    }
+}
+
 </style>
 @endpush
 
