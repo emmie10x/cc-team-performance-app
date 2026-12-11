@@ -3386,7 +3386,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
         return true;
     }
-
     window.setInterval(function () {
         if (!shouldRefresh()) return;
 
