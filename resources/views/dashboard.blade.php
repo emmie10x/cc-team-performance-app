@@ -1745,6 +1745,46 @@
     background: #fff;
     box-shadow: 0 0 0 4px rgba(49,94,251,.09);
 }
+.dashboard-page .filter input[type="date"] {
+    width: 100%;
+    min-height: 46px;
+    padding: 11px 13px;
+    border: 1px solid #dce5f1;
+    border-radius: 10px;
+    background: #f8faff;
+    color: #1e2d47;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+}
+.dashboard-page .filter input[type="date"]:hover,
+.dashboard-page .filter input[type="date"]:focus {
+    border-color: #8da9ff;
+    background: #fff;
+    box-shadow: 0 0 0 4px rgba(49,94,251,.09);
+    outline: none;
+}
+.dashboard-page .filters [hidden] {
+    display: none !important;
+}
+.dashboard-page .custom-range-apply button {
+    width: 100%;
+    min-height: 46px;
+    padding: 10px 14px;
+    border: 1px solid #2456d9;
+    border-radius: 10px;
+    background: #315efb;
+    color: #fff;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .2s ease, box-shadow .2s ease;
+}
+.dashboard-page .custom-range-apply button:hover {
+    background: #244fd8;
+    box-shadow: 0 4px 12px rgba(49,94,251,.18);
+}
 .dashboard-page .kpis {
     grid-template-columns: repeat(4, minmax(0,1fr));
     gap: 15px;
@@ -4034,24 +4074,14 @@
 .dashboard-page .topbar > .overall-report-export-btn svg {
     stroke: #2563eb !important;
 }
+/* Layout-only dot sizing. The #superAdminLiveDot rule below is the sole
+   owner of opacity, transform, glow and animation properties. */
 .dashboard-page .topbar > .live .live-dot {
     width: 7px !important;
     height: 7px !important;
     flex: 0 0 7px !important;
     border-radius: 50% !important;
     background: #39d6b8 !important;
-    box-shadow: 0 0 0 3px rgba(57, 214, 184, .14) !important;
-    animation: dashboardLiveSlowPulse 4.5s ease-in-out infinite !important;
-}
-@keyframes dashboardLiveSlowPulse {
-    0%, 100% {
-        opacity: 1;
-        box-shadow: 0 0 0 3px rgba(57, 214, 184, .14);
-    }
-    50% {
-        opacity: .68;
-        box-shadow: 0 0 0 5px rgba(57, 214, 184, .07);
-    }
 }
 @media (max-width: 640px) {
     .dashboard-page .topbar {
@@ -4078,26 +4108,10 @@
 }
 
 
-/* Visible but gentle LIVE pulse: a soft breathing glow, not a fast flash. */
+/* Do not set opacity, transform, box-shadow or animation on this class.
+   Those are animated by the single authoritative #superAdminLiveDot rule. */
 .dashboard-page .topbar > .live .live-dot {
-    opacity: 1 !important;
-    transform: scale(1) !important;
-    animation: dashboardLiveGentlePulse 2.6s ease-in-out infinite !important;
     will-change: opacity, transform, box-shadow;
-}
-@keyframes dashboardLiveGentlePulse {
-    0%, 100% {
-        opacity: 1;
-        transform: scale(1);
-        box-shadow: 0 0 0 3px rgba(57, 214, 184, .20),
-                    0 0 7px rgba(57, 214, 184, .22);
-    }
-    50% {
-        opacity: .48;
-        transform: scale(.88);
-        box-shadow: 0 0 0 6px rgba(57, 214, 184, .08),
-                    0 0 11px rgba(57, 214, 184, .10);
-    }
 }
 /* Keep the LIVE label stable; only its small dot gently pulses. */
 .dashboard-page .topbar > .live {
@@ -4329,11 +4343,11 @@
 
 
 /* =========================================================
-   LIVE DOT V4 — single authoritative style
-   The blink timing is driven by the small script at the end
-   of this Blade view to avoid competing legacy animations.
+   LIVE DOT BASE — size and colour only.
+   The final keyframes block below owns all animated properties.
    ========================================================= */
 #superAdminLiveDot {
+    position: relative !important;
     display: inline-block !important;
     width: 7px !important;
     height: 7px !important;
@@ -4342,12 +4356,6 @@
     flex: 0 0 7px !important;
     border-radius: 50% !important;
     background: #39d6b8 !important;
-    opacity: 1 !important;
-    transform: scale(1) !important;
-    animation: none !important;
-    animation-play-state: paused !important;
-    transition: opacity 2500ms ease-in-out, transform 2500ms ease-in-out, box-shadow 2500ms ease-in-out !important;
-    box-shadow: 0 0 0 3px rgba(57, 214, 184, .28), 0 0 9px rgba(57, 214, 184, .30) !important;
     will-change: opacity, transform, box-shadow;
 }
 
@@ -6567,66 +6575,65 @@
     }
 }
 
-/* A live pulse should breathe, not disappear and reappear. */
+
+/* SUPER ADMIN LIVE DOT — smooth full fade (100% bright to 0% dim).
+   One authoritative animation controls the actual dot. */
 #superAdminLiveDot {
     position: relative !important;
-    opacity: 1 !important;
-    transform: scale(1) !important;
-    animation: superAdminLiveCore 1.7s ease-in-out infinite !important;
+    display: inline-block !important;
+    width: 7px !important;
+    height: 7px !important;
+    min-width: 7px !important;
+    min-height: 7px !important;
+    flex: 0 0 7px !important;
+    border-radius: 50% !important;
+    background: #39d6b8 !important;
+
+    /* Keep animation properties free of !important so keyframes interpolate. */
+    animation: superAdminLiveBlink 1.6s ease-in-out infinite !important;
     animation-play-state: running !important;
-    transition: none !important;
-    box-shadow: 0 0 0 2px rgba(57,214,184,.16), 0 0 8px rgba(57,214,184,.26) !important;
     will-change: opacity, transform, box-shadow;
 }
+
+/* Subtle halo complements the dot fade; it does not replace it. */
 #superAdminLiveDot::after {
     content: "";
     position: absolute;
     inset: -4px;
-    border: 1px solid rgba(57,214,184,.44);
+    border: 1px solid rgba(57,214,184,.36);
     border-radius: 50%;
     pointer-events: none;
-    animation: superAdminLiveHalo 1.7s ease-out infinite;
+    animation: superAdminLiveHalo 1.6s ease-out infinite;
 }
-@keyframes superAdminLiveCore {
+
+/* Smoothly fade all the way down to invisible, then back to full brightness. */
+@keyframes superAdminLiveBlink {
     0%, 100% {
-        opacity: .92;
-        transform: scale(.94);
-        box-shadow: 0 0 0 2px rgba(57,214,184,.13), 0 0 7px rgba(57,214,184,.22);
-    }
-    50% {
         opacity: 1;
-        transform: scale(1.08);
-        box-shadow: 0 0 0 4px rgba(57,214,184,.10), 0 0 12px rgba(57,214,184,.38);
+        transform: scale(1);
+        box-shadow:
+            0 0 0 2px rgba(57,214,184,.20),
+            0 0 8px rgba(57,214,184,.24);
+    }
+
+    50% {
+        opacity: 0;
+        transform: scale(.92);
+        box-shadow:
+            0 0 0 1px rgba(57,214,184,0),
+            0 0 2px rgba(57,214,184,0);
     }
 }
+
 @keyframes superAdminLiveHalo {
-    0% { opacity: .55; transform: scale(.78); }
-    85%, 100% { opacity: 0; transform: scale(1.9); }
-}
+    0% {
+        opacity: .34;
+        transform: scale(.78);
+    }
 
-@media (max-width: 700px) {
-    .dashboard-page .daily-performance-summary-box {
-        padding: 10px;
-    }
-    .dashboard-page .daily-header-actions {
-        align-items: flex-end !important;
-        justify-content: flex-start !important;
-        gap: 9px !important;
-    }
-    .dashboard-page .dashboard-performance-health > .health-section-header {
-        flex-wrap: wrap !important;
-    }
-    .dashboard-page .dashboard-performance-health > .health-section-header .health-export-actions {
-        width: 100% !important;
-        justify-content: space-between !important;
-        margin-left: 0 !important;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    #superAdminLiveDot,
-    #superAdminLiveDot::after {
-        animation: none !important;
+    100% {
+        opacity: 0;
+        transform: scale(1.7);
     }
 }
 
@@ -6889,6 +6896,21 @@
 
         <!-- FILTERS -->
 
+        @php
+            $filterAcademicYear = $academicYears->firstWhere('id', (int) $selectedAcademicYear);
+            $customDateMin = $filterAcademicYear
+                ? \Carbon\Carbon::parse($filterAcademicYear->start_date)->toDateString()
+                : '';
+            $customDateMaxDate = $filterAcademicYear
+                ? \Carbon\Carbon::parse($filterAcademicYear->end_date)->startOfDay()
+                : now()->startOfDay();
+            $todayForCustomRange = now()->startOfDay();
+            if ($customDateMaxDate->gt($todayForCustomRange)) {
+                $customDateMaxDate = $todayForCustomRange;
+            }
+            $customDateMax = $customDateMaxDate->toDateString();
+        @endphp
+
         <form
             method="GET"
             action="{{ route('dashboard.super-admin') }}"
@@ -6932,7 +6954,7 @@
 
                 <select
                     name="month"
-                    onchange="this.form.submit()"
+                    onchange="handleSuperAdminMonthFilterChange(this)"
                 >
 
                     @if($selectedAcademicYear)
@@ -6945,6 +6967,13 @@
                         </option>
 
                     @endif
+
+                    <option
+                        value="custom"
+                        {{ $selectedMonth === 'custom' ? 'selected' : '' }}
+                    >
+                        Custom Date Range
+                    </option>
 
                     @forelse($availableMonths as $availableMonth)
 
@@ -6971,6 +7000,38 @@
 
             </div>
 
+            <div class="filter custom-date-filter" data-custom-date-control @if($selectedMonth !== 'custom') hidden @endif>
+                <label for="super-admin-custom-from-date">From Date</label>
+                <input
+                    id="super-admin-custom-from-date"
+                    type="date"
+                    name="from_date"
+                    value="{{ $selectedFromDate ?? '' }}"
+                    min="{{ $customDateMin }}"
+                    max="{{ $customDateMax }}"
+                    data-custom-date-input
+                    {{ $selectedMonth === 'custom' ? 'required' : '' }}
+                >
+            </div>
+
+            <div class="filter custom-date-filter" data-custom-date-control @if($selectedMonth !== 'custom') hidden @endif>
+                <label for="super-admin-custom-to-date">To Date</label>
+                <input
+                    id="super-admin-custom-to-date"
+                    type="date"
+                    name="to_date"
+                    value="{{ $selectedToDate ?? '' }}"
+                    min="{{ $customDateMin }}"
+                    max="{{ $customDateMax }}"
+                    data-custom-date-input
+                    {{ $selectedMonth === 'custom' ? 'required' : '' }}
+                >
+            </div>
+
+            <div class="filter custom-range-apply" data-custom-date-control @if($selectedMonth !== 'custom') hidden @endif>
+                <label>&nbsp;</label>
+                <button type="submit">Apply Date Range</button>
+            </div>
 
             <div class="filter">
 
@@ -7095,6 +7156,8 @@
 
                     @if($selectedMonth === 'overall')
                         Overall academic year
+                    @elseif($selectedMonth === 'custom')
+                        Custom date range
                     @elseif($selectedMonth)
                         Current month
                     @else
@@ -7358,7 +7421,7 @@
                             value="{{ $dailyPerformance['date'] ?? '' }}"
                             min="{{ $dailyDatePickerMin }}"
                             max="{{ $dailyDatePickerMax }}"
-                            onchange="if (this.value) { document.getElementById('super-admin-daily-month').value = this.value.slice(0, 7); } this.form.submit();"
+                            onchange="if (this.value && document.getElementById('super-admin-daily-month').value !== 'custom') { document.getElementById('super-admin-daily-month').value = this.value.slice(0, 7); } this.form.submit();"
                         >
                     @else
                         <span class="daily-date-pending">Month not started</span>
@@ -8505,7 +8568,9 @@
 
                 @if($selectedMonth === 'overall')
                     · Overall Academic Year
-                @elseif($selectedMonth)
+                @elseif($selectedMonth === 'custom' && $selectedFromDate && $selectedToDate)
+                    · {{ \Carbon\Carbon::parse($selectedFromDate)->format('d M Y') }} – {{ \Carbon\Carbon::parse($selectedToDate)->format('d M Y') }}
+                @elseif($selectedMonth && $selectedMonth !== 'custom')
                     · {{ \Carbon\Carbon::createFromFormat('Y-m', $selectedMonth)->format('F Y') }}
                 @endif
 
@@ -9081,84 +9146,6 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){const m=doc
 
 
 
-
-
-
-
-
-
-
-
-<script>
-(function () {
-    function startSuperAdminLiveDotBlink() {
-        const dot = document.getElementById('superAdminLiveDot');
-        if (!dot || dot.dataset.blinkInitialised === '1') {
-            return;
-        }
-
-        dot.dataset.blinkInitialised = '1';
-
-        // Disable every legacy CSS animation on this exact element.
-        dot.style.setProperty('animation', 'none', 'important');
-
-        // Slowly breathe between bright and dim states over a 5-second cycle.
-        // Each transition lasts 2500ms; the state changes every 2500ms.
-        const prefersReducedMotion = window.matchMedia
-            && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-        if (prefersReducedMotion) {
-            dot.style.setProperty('opacity', '1', 'important');
-            dot.style.setProperty('transform', 'scale(1)', 'important');
-            dot.style.setProperty(
-                'box-shadow',
-                '0 0 0 3px rgba(57,214,184,.30), 0 0 9px rgba(57,214,184,.34)',
-                'important'
-            );
-            return;
-        }
-
-        dot.style.setProperty(
-            'transition',
-            'opacity 2500ms ease-in-out, transform 2500ms ease-in-out, box-shadow 2500ms ease-in-out',
-            'important'
-        );
-
-        let isVisible = true;
-
-        function applyState() {
-            isVisible = !isVisible;
-            dot.style.setProperty('opacity', isVisible ? '1' : '0.08', 'important');
-            dot.style.setProperty('transform', isVisible ? 'scale(1)' : 'scale(0.72)', 'important');
-            dot.style.setProperty(
-                'box-shadow',
-                isVisible
-                    ? '0 0 0 3px rgba(57,214,184,.30), 0 0 9px rgba(57,214,184,.34)'
-                    : '0 0 0 1px rgba(57,214,184,.025)',
-                'important'
-            );
-        }
-
-        // Start visibly on, then smoothly fade down/up every 2500ms (5s full cycle).
-        dot.style.setProperty('opacity', '1', 'important');
-        dot.style.setProperty('transform', 'scale(1)', 'important');
-        dot.style.setProperty(
-            'box-shadow',
-            '0 0 0 3px rgba(57,214,184,.30), 0 0 9px rgba(57,214,184,.34)',
-            'important'
-        );
-
-        window.setInterval(applyState, 2500);
-    }
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', startSuperAdminLiveDotBlink, { once: true });
-    } else {
-        startSuperAdminLiveDotBlink();
-    }
-})();
-</script>
-
 @php
     /*
      * Build exports from the same server-filtered collections/arrays shown
@@ -9224,9 +9211,11 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){const m=doc
     $exportAcademicYearName = $academicYears->firstWhere('id', $selectedAcademicYear)?->name ?? 'All academic years';
     $exportPeriodName = $selectedMonth === 'overall'
         ? 'Overall Academic Year'
-        : (!empty($selectedMonth)
-            ? \Carbon\Carbon::createFromFormat('Y-m', $selectedMonth)->format('F Y')
-            : 'All months');
+        : ($selectedMonth === 'custom' && $selectedFromDate && $selectedToDate
+            ? \Carbon\Carbon::parse($selectedFromDate)->format('d-M-Y') . '_to_' . \Carbon\Carbon::parse($selectedToDate)->format('d-M-Y')
+            : (!empty($selectedMonth) && $selectedMonth !== 'custom'
+                ? \Carbon\Carbon::createFromFormat('Y-m', $selectedMonth)->format('F Y')
+                : 'All months'));
     $exportTeamName = $teams->firstWhere('id', $selectedTeam)?->name ?? 'All teams';
     $exportSelectedCounsellor = !empty($selectedCounsellor)
         ? collect($counsellors ?? [])->firstWhere('id', $selectedCounsellor)
@@ -9986,5 +9975,32 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){const m=doc
 })();
 </script>
 
+@push('scripts')
+<script>
+window.handleSuperAdminMonthFilterChange = function (monthSelect) {
+    const form = monthSelect.form;
+    const isCustomRange = monthSelect.value === 'custom';
+    const controls = form.querySelectorAll('[data-custom-date-control]');
+    const dateInputs = form.querySelectorAll('[data-custom-date-input]');
+
+    controls.forEach(function (control) {
+        control.hidden = !isCustomRange;
+    });
+
+    dateInputs.forEach(function (input) {
+        input.required = isCustomRange;
+        if (!isCustomRange) {
+            input.value = '';
+        }
+    });
+
+    // Custom range requires both dates and an explicit Apply action.
+    // Normal month/overall selections continue to submit immediately.
+    if (!isCustomRange) {
+        form.submit();
+    }
+};
+</script>
+@endpush
 
 @endsection
