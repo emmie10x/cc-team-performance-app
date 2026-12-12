@@ -11,6 +11,7 @@ use App\Models\PerformanceTarget;
 use App\Models\Team;
 use App\Models\UploadBatch;
 use App\Models\CounsellorUnassignedBalance;
+use App\Services\TlPortfolioService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -197,6 +198,11 @@ $today = now()->startOfDay();
                     $customToDate = null;
                     $isCustomDateRange = false;
                     $selectedMonth = 'overall';
+                } else {
+                    // Keep the date inputs aligned with the effective range after
+                    // the selected academic-year and current-date limits are applied.
+                    $selectedFromDate = $customFromDate->toDateString();
+                    $selectedToDate = $customToDate->toDateString();
                 }
             }
         }
@@ -3347,6 +3353,69 @@ $chartRecords =
 
         /*
         |--------------------------------------------------------------------------
+        | TL ASSIGNED PORTFOLIO
+        |--------------------------------------------------------------------------
+        |
+        | This is deliberately separate from accessibleTeamIds() and the
+        | existing program / CC Team dashboard calculations. Only Admin / TL
+        | accounts receive this portfolio summary.
+        |
+        */
+
+        $tlPortfolio = null;
+        $tlPortfolioPeriodLabel = null;
+
+        $currentRole = $user?->role instanceof \BackedEnum
+            ? $user->role->value
+            : strtolower(trim((string) ($user?->role ?? '')));
+
+        if ($user && $currentRole === 'admin' && $academicYearRecord) {
+            $portfolioMonthKey = null;
+            $portfolioRangeStart = null;
+            $portfolioRangeEnd = null;
+
+            if (
+                $isCustomDateRange
+                && $selectedFromDate
+                && $selectedToDate
+            ) {
+                $portfolioRangeStart = Carbon::parse($selectedFromDate)->startOfDay();
+                $portfolioRangeEnd = Carbon::parse($selectedToDate)->endOfDay();
+                $tlPortfolioPeriodLabel =
+                    $portfolioRangeStart->format('d M Y')
+                    . ' – '
+                    . $portfolioRangeEnd->format('d M Y')
+                    . ' · monthly target attribution';
+            } elseif (
+                $selectedMonth
+                && $selectedMonth !== 'overall'
+                && $selectedMonth !== 'custom'
+            ) {
+                $portfolioMonthKey = (string) $selectedMonth;
+                try {
+                    $tlPortfolioPeriodLabel = Carbon::createFromFormat(
+                        'Y-m',
+                        $portfolioMonthKey
+                    )->format('F Y');
+                } catch (\Throwable $e) {
+                    $portfolioMonthKey = null;
+                    $tlPortfolioPeriodLabel = $academicYearRecord->name . ' · Overall';
+                }
+            } else {
+                $tlPortfolioPeriodLabel = $academicYearRecord->name . ' · Overall';
+            }
+
+            $tlPortfolio = app(TlPortfolioService::class)->forTl(
+                (int) $user->id,
+                $academicYearRecord,
+                $portfolioMonthKey,
+                $portfolioRangeStart,
+                $portfolioRangeEnd
+            );
+        }
+
+        /*
+        |--------------------------------------------------------------------------
         | RETURN VIEW
         |--------------------------------------------------------------------------
         */
@@ -3407,6 +3476,8 @@ $chartRecords =
 
                 'latestRosterUpload',
                 'currentRosterIds',
+                'tlPortfolio',
+                'tlPortfolioPeriodLabel',
                 'dailyPerformance',
                 'dailyTeamPace',
                 'isSuperAdminDashboard',
