@@ -7,7 +7,6 @@ namespace App\Http\Controllers;
 
 
 use App\Models\Counsellor;
-use App\Models\CounsellorTlAssignment;
 
 use App\Models\Team;
 
@@ -1100,30 +1099,6 @@ public function index(Request $request): View
                 ]);
         }
 
-        $currentRoleValue = $user->role instanceof \BackedEnum
-            ? $user->role->value
-            : (string) $user->role;
-
-        if ($currentRoleValue === 'admin' && $validated['role'] !== 'admin') {
-            $nextMonthStart = now(config('app.timezone', 'Asia/Kolkata'))
-                ->startOfMonth()->addMonth()->startOfMonth()->toDateString();
-
-            $hasFuturePortfolio = CounsellorTlAssignment::query()
-                ->where('tl_user_id', $user->id)
-                ->whereNull('cancelled_at')
-                ->where(function ($query) use ($nextMonthStart) {
-                    $query->whereNull('effective_to')
-                        ->orWhereDate('effective_to', '>=', $nextMonthStart);
-                })
-                ->exists();
-
-            if ($hasFuturePortfolio) {
-                return back()->withInput()->withErrors([
-                    'role' => 'This Admin / TL still has counsellors assigned for the next reporting month. Transfer those counsellors to another TL first; transfers take effect next month.',
-                ]);
-            }
-        }
-
         $user->name = trim($validated['name']);
 
         $user->email = strtolower(trim($validated['email']));
@@ -1201,30 +1176,6 @@ public function toggleStatus(User $user): RedirectResponse
         ]);
     }
 
-    $currentRoleValue = $user->role instanceof \BackedEnum
-        ? $user->role->value
-        : (string) $user->role;
-
-    if ($currentRoleValue === 'admin' && $user->is_active) {
-        $nextMonthStart = now(config('app.timezone', 'Asia/Kolkata'))
-            ->startOfMonth()->addMonth()->startOfMonth()->toDateString();
-
-        $hasFuturePortfolio = CounsellorTlAssignment::query()
-            ->where('tl_user_id', $user->id)
-            ->whereNull('cancelled_at')
-            ->where(function ($query) use ($nextMonthStart) {
-                $query->whereNull('effective_to')
-                    ->orWhereDate('effective_to', '>=', $nextMonthStart);
-            })
-            ->exists();
-
-        if ($hasFuturePortfolio) {
-            return back()->withErrors([
-                'status' => 'This Admin / TL still has counsellors assigned for the next reporting month. Transfer those counsellors to another TL before deactivating this account.',
-            ]);
-        }
-    }
-
     // Prevent accidental self-deactivation.
     if ($user->is(auth()->user()) && $user->is_active) {
         return back()->withErrors([
@@ -1281,9 +1232,14 @@ public function toggleStatus(User $user): RedirectResponse
 
     $user->loadMissing('counsellor');
 
-    if (CounsellorTlAssignment::query()->where('tl_user_id', $user->id)->exists()) {
+
+    // Retain historical TL assignment rows. The existing database table has a
+    // restrictive foreign key to users.tl_user_id, so do not delete a user row
+    // while history still references it. This is a data-integrity safeguard;
+    // it does not enable or expose the retired assignment feature.
+    if (DB::table('counsellor_tl_assignments')->where('tl_user_id', $user->id)->exists()) {
         return back()->withErrors([
-            'status' => 'This account has TL assignment history. It cannot be permanently deleted because historical performance attribution must remain intact. Deactivate the account instead.',
+            'status' => 'This account is referenced by retained historical TL records. Deactivate the account instead of permanently deleting it.',
         ]);
     }
 

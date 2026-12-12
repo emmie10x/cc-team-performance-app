@@ -82,9 +82,9 @@
             </a>
         @endif
 
-        {{-- 01. Performance: TL performance for managers; team performance for counsellors. --}}
+        {{-- 01. Performance: team-scoped performance for managers and counsellors. --}}
         @php
-            $performanceActive = request()->routeIs('tl-performance', 'tl-performance.*', 'counsellor.team-performance', 'counsellors*');
+            $performanceActive = request()->routeIs('counsellor.team-performance', 'counsellors*');
             $showPerformanceGroup = $sidebarIsSuperAdmin || $sidebarIsAdmin || $sidebarIsMis || $sidebarIsCounsellor;
         @endphp
         @if ($showPerformanceGroup)
@@ -97,12 +97,6 @@
                     <span class="nav-group-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
                 </button>
                 <div class="sidebar-submenu" id="sidebar-performance" @if (!$performanceActive) hidden @endif>
-                    @if ($sidebarIsSuperAdmin || $sidebarIsAdmin)
-                        <a href="{{ route('tl-performance') }}" class="nav-item {{ request()->routeIs('tl-performance', 'tl-performance.*') ? 'active' : '' }}" title="TL Performance">
-                            <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 15v-4"/><path d="M12 15V8"/><path d="M16 15v-7"/></svg></span>
-                            <span class="nav-label">TL Performance</span>
-                        </a>
-                    @endif
                     @if ($sidebarIsCounsellor)
                         <a href="{{ route('counsellor.team-performance') }}" class="nav-item {{ request()->routeIs('counsellor.team-performance') ? 'active' : '' }}" title="Team Performance">
                             <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 15v-4"/><path d="M12 15V8"/><path d="M16 15v-6"/></svg></span>
@@ -218,7 +212,7 @@
         @if ($sidebarIsSuperAdmin)
             @php
                 $administrationActive = !request()->routeIs('users.login-history.*')
-                    && request()->routeIs('target-management*', 'academic-years*', 'users*', 'tl-assignments.*', 'teams*');
+                    && request()->routeIs('target-management*', 'academic-years*', 'users*', 'teams*');
             @endphp
             <div class="sidebar-nav-group {{ $administrationActive ? 'is-active' : '' }}">
                 <button type="button" class="nav-item nav-group-toggle {{ $administrationActive ? 'active' : '' }}"
@@ -240,10 +234,6 @@
                     <a href="{{ route('users') }}" class="nav-item {{ request()->routeIs('users*') ? 'active' : '' }}" title="User Management">
                         <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.7-3.1 2.6-4.8 5.5-4.8s4.8 1.7 5.5 4.8M16 11.5c2.3.2 3.8 1.5 4.5 3.8M16 5.5a3 3 0 0 1 0 5.9"/></svg></span>
                         <span class="nav-label">User Management</span>
-                    </a>
-                    <a href="{{ route('tl-assignments.index') }}" class="nav-item {{ request()->routeIs('tl-assignments.*') ? 'active' : '' }}" title="TL Assignments">
-                        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="16" r="3"/><path d="m10.5 10.5 4 3.5M4 20c.5-2.5 2-3.8 4-3.8M17 4v4M15 6h4"/></svg></span>
-                        <span class="nav-label">TL Assignments</span>
                     </a>
                     <a href="{{ route('teams') }}" class="nav-item {{ request()->routeIs('teams*') ? 'active' : '' }}" title="CC Teams">
                         <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8M8 13h3M13 13h3"/></svg></span>

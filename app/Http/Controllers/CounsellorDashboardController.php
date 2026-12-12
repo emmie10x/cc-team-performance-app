@@ -6,12 +6,10 @@ namespace App\Http\Controllers;
 
 use App\Models\AcademicYear;
 use App\Models\Counsellor;
-use App\Models\CounsellorTlAssignment;
 use App\Models\DailyApplicationCount;
 use App\Models\CounsellorUnassignedAllocation;
 use App\Models\CounsellorUnassignedBalance;
 use App\Models\PerformanceTarget;
-use App\Services\TlPortfolioService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
@@ -6500,45 +6498,6 @@ class CounsellorDashboardController extends Controller
 
 
 
-        /*
-        |--------------------------------------------------------------------------
-        | DEDICATED TL DISPLAY
-        |--------------------------------------------------------------------------
-        |
-        | The counsellor dashboard displays only the assigned TL's name. Team
-        | portfolio totals, teammate lists and other counsellor records are not
-        | queried or passed to this view.
-        |
-        */
-        $teamAsOfDate = Carbon::parse($selectedDate)->startOfDay();
-
-        $currentTlAssignment = CounsellorTlAssignment::query()
-            ->with('tl:id,name')
-            ->where('counsellor_id', $counsellor->id)
-            ->whereDate('effective_from', '<=', $teamAsOfDate->toDateString())
-            ->where(function ($query) use ($teamAsOfDate) {
-                $query->whereNull('effective_to')
-                    ->orWhereDate('effective_to', '>=', $teamAsOfDate->toDateString());
-            })
-            ->whereNull('cancelled_at')
-            ->orderByDesc('effective_from')
-            ->orderByDesc('id')
-            ->first();
-
-        $upcomingTlAssignment = CounsellorTlAssignment::query()
-            ->with('tl:id,name')
-            ->where('counsellor_id', $counsellor->id)
-            ->whereDate('effective_from', '>', $teamAsOfDate->toDateString())
-            ->whereNull('cancelled_at')
-            ->orderBy('effective_from')
-            ->orderBy('id')
-            ->first();
-
-        $displayTlAssignment = $currentTlAssignment ?: $upcomingTlAssignment;
-        $tlTeamContext = [
-            'tl' => $displayTlAssignment?->tl,
-        ];
-
         return view(
             'dashboard.counsellor',
 
@@ -6806,7 +6765,6 @@ class CounsellorDashboardController extends Controller
 
                 'unreadQaNotificationCount',
 
-                'tlTeamContext'
 
 
 
