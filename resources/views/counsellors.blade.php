@@ -1481,6 +1481,61 @@ body:has(.counsellor-page) .page-shell {
     .counsellor-page .counsellor-search-panel { margin-left:10px; margin-right:10px; }
 }
 
+
+/* Header Excel export button — matches the dashboard's compact download control. */
+.counsellor-page .counsellor-header-actions {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    flex: 0 0 auto;
+}
+.counsellor-page .counsellor-export-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    min-width: 42px;
+    height: 42px;
+    border: 1px solid rgba(219, 229, 241, .92);
+    border-radius: 11px;
+    background: rgba(255, 255, 255, .97);
+    color: #2563eb;
+    box-shadow: 0 3px 10px rgba(8, 25, 55, .12);
+    text-decoration: none;
+    cursor: pointer;
+    transition: background .18s ease, border-color .18s ease, color .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+.counsellor-page .counsellor-export-btn:hover {
+    background: #ffffff;
+    border-color: #bfdbfe;
+    color: #1d4ed8;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(8, 25, 55, .16);
+}
+.counsellor-page .counsellor-export-btn:focus-visible {
+    outline: 3px solid rgba(96, 165, 250, .42);
+    outline-offset: 3px;
+}
+.counsellor-page .counsellor-export-btn svg {
+    display: block;
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+@media (max-width: 680px) {
+    .counsellor-page .counsellor-header-actions {
+        align-self: flex-end;
+        margin-top: 10px;
+    }
+}
+
 </style>
 @endpush
 
@@ -1549,13 +1604,30 @@ body:has(.counsellor-page) .page-shell {
 
 
 
-        <div class="counsellor-roster-badge">
+        <div class="counsellor-header-actions">
 
-            <span class="live-dot"></span>
+            <a
+                class="counsellor-export-btn"
+                href="{{ route('counsellors.export', request()->query()) }}"
+                title="Download Counsellors Performance as Excel"
+                aria-label="Download Counsellors Performance as Excel"
+            >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 3v11"></path>
+                    <path d="m8 10 4 4 4-4"></path>
+                    <path d="M5 17v3h14v-3"></path>
+                </svg>
+            </a>
 
-            <span>Active Counsellors</span>
+            <div class="counsellor-roster-badge">
 
-            <strong>{{ $tableCounsellorCount }}</strong>
+                <span class="live-dot"></span>
+
+                <span>Active Counsellors</span>
+
+                <strong>{{ $tableCounsellorCount }}</strong>
+
+            </div>
 
         </div>
 
