@@ -25,6 +25,10 @@ use Illuminate\Support\Facades\DB;
 
 use App\Services\CounsellorOffboardingService;
 
+use App\Exports\CounsellorsPerformanceExport;
+
+use Maatwebsite\Excel\Facades\Excel;
+
 class CounsellorsController extends Controller
 
 {
@@ -2360,6 +2364,48 @@ $tableApplicationsGrandTotal = (int) $counsellorRows->sum('applications');
         |--------------------------------------------------------------------------
 
         */
+
+        if ($request->routeIs('counsellors.export')) {
+
+            $periodLabel = $selectedMonth === 'overall'
+                ? 'Overall Academic Year'
+                : Carbon::createFromFormat('Y-m', $selectedMonth)->format('F Y');
+
+            $teamLabel = $selectedTeamId
+                ? ($availableTeams->firstWhere('id', (int) $selectedTeamId)?->name ?? 'All CC Teams')
+                : 'All CC Teams';
+
+            $zoneLabel = match ($selectedPerformanceZone) {
+                'green' => 'Green (90%+)',
+                'amber' => 'Amber (60%–89.9%)',
+                'red' => 'Red (Below 60%)',
+                'no_data' => 'No Data',
+                default => 'All Zones',
+            };
+
+            $rosterLabel = match ($selectedCounsellorStatus) {
+                'inactive' => 'Inactive Counsellors',
+                'all' => 'All Counsellors',
+                default => 'Active Counsellors',
+            };
+
+            $filters = [
+                'academic_year' => $academicYear?->name ?? 'Not selected',
+                'period' => $periodLabel,
+                'cc_team' => $teamLabel,
+                'counsellor' => $selectedCounsellor?->name ?? 'All Counsellors',
+                'roster' => $rosterLabel,
+                'performance_zone' => $zoneLabel,
+                'generated_at' => now()->format('d M Y, h:i A'),
+            ];
+
+            $fileName = 'counsellors-performance-' . now()->format('Ymd-His') . '.xlsx';
+
+            return Excel::download(
+                new CounsellorsPerformanceExport($counsellorRows->values()->all(), $filters),
+                $fileName
+            );
+        }
 
         return view(
 

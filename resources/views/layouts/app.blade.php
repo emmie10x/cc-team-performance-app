@@ -593,6 +593,12 @@ updateDesktopAlertSetup();
 </script>
 @endauth
 
+
+{{-- One private notebook per authenticated account, available on every app page. --}}
+@auth
+    @include('notes.widget')
+@endauth
+
 @stack('scripts')
 
 </body>

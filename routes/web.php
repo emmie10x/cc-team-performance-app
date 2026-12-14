@@ -459,6 +459,10 @@ Route::middleware(['auth', 'role:counsellor'])->group(function () {
 
     Route::middleware(['auth', 'role:super_admin,admin,mis'])->group(function () {
 
+    Route::get('/counsellors/export', [CounsellorsController::class, 'index'])
+
+        ->name('counsellors.export');
+
     Route::get('/counsellors', [CounsellorsController::class, 'index'])
 
         ->name('counsellors');
@@ -1093,6 +1097,21 @@ Route::middleware(['auth'])->prefix('application-rules')->name('application-rule
             ->whereNumber('version')->name('history.restore');
     });
 });
+
+// Private Personal Notes Pad. Every request is scoped to the signed-in account.
+Route::middleware(['auth', 'throttle:180,1'])
+    ->prefix('my-notes')
+    ->name('my-notes.')
+    ->group(function () {
+        Route::get('/', [\App\Http\Controllers\PersonalNotesController::class, 'index'])->name('index');
+        Route::post('/', [\App\Http\Controllers\PersonalNotesController::class, 'store'])->name('store');
+        Route::patch('/{note}', [\App\Http\Controllers\PersonalNotesController::class, 'update'])
+            ->whereNumber('note')
+            ->name('update');
+        Route::delete('/{note}', [\App\Http\Controllers\PersonalNotesController::class, 'destroy'])
+            ->whereNumber('note')
+            ->name('destroy');
+    });
 
 require __DIR__ . '/support.php';
 
