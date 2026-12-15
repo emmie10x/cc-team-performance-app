@@ -15,6 +15,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => \App\Http\Middleware\RoleMiddleware::class,
         ]);
+
+        // Run the granular permission check after route matching for all web routes.
+        // Unmapped routes retain their existing role/controller protection.
+        $middleware->appendToGroup('web', \App\Http\Middleware\AccessPermissionMiddleware::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
