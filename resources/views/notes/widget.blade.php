@@ -695,6 +695,108 @@
     .cp-notes-launcher { bottom: 14px !important; }
 }
 
+
+
+/* ============================================================
+   NOTES PANEL — RESPONSIVE HEIGHT + VISIBLE INNER SCROLLBARS
+   Keep the drawer within the viewport and keep its action footer
+   visible at normal desktop zoom. Long note lists and note content
+   scroll inside their own areas rather than clipping the footer.
+   ============================================================ */
+@media (min-width: 621px) {
+    .cp-notes-panel {
+        bottom: 82px !important;
+        height: min(720px, calc(100vh - 104px)) !important;
+        height: min(720px, calc(100dvh - 104px)) !important;
+        max-height: min(720px, calc(100dvh - 104px)) !important;
+        min-height: min(460px, calc(100dvh - 104px)) !important;
+        grid-template-rows: auto auto minmax(105px, .72fr) minmax(155px, 1.28fr) auto !important;
+        overflow: hidden !important;
+    }
+
+    .cp-notes-header,
+    .cp-notes-toolbar,
+    .cp-notes-footer {
+        min-width: 0 !important;
+    }
+
+    .cp-notes-list-wrap {
+        min-height: 0 !important;
+        overflow: hidden !important;
+    }
+
+    .cp-notes-list {
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+        overscroll-behavior: contain !important;
+        scrollbar-width: thin;
+        scrollbar-color: #9aadc8 #f1f5f9;
+    }
+
+    .cp-notes-editor {
+        min-height: 0 !important;
+        overflow: hidden !important;
+    }
+
+    .cp-notes-content-input {
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+        overscroll-behavior: contain !important;
+        scrollbar-width: thin;
+        scrollbar-color: #9aadc8 #f1f5f9;
+    }
+
+    .cp-notes-footer {
+        min-height: 64px !important;
+        flex-shrink: 0 !important;
+    }
+
+    .cp-notes-list::-webkit-scrollbar,
+    .cp-notes-content-input::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    .cp-notes-list::-webkit-scrollbar-track,
+    .cp-notes-content-input::-webkit-scrollbar-track {
+        border-radius: 8px;
+        background: #f1f5f9;
+    }
+
+    .cp-notes-list::-webkit-scrollbar-thumb,
+    .cp-notes-content-input::-webkit-scrollbar-thumb {
+        border: 2px solid #f1f5f9;
+        border-radius: 8px;
+        background: #9aadc8;
+    }
+
+    .cp-notes-list::-webkit-scrollbar-thumb:hover,
+    .cp-notes-content-input::-webkit-scrollbar-thumb:hover {
+        background: #7188a8;
+    }
+}
+
+/* On shorter desktop windows, reduce the minimum scroll regions so the
+   title, editor, and Save/Delete controls remain reachable together. */
+@media (min-width: 621px) and (max-height: 620px) {
+    .cp-notes-panel {
+        bottom: 12px !important;
+        height: calc(100dvh - 24px) !important;
+        max-height: calc(100dvh - 24px) !important;
+        min-height: 0 !important;
+        grid-template-rows: auto auto minmax(76px, .68fr) minmax(112px, 1.32fr) auto !important;
+    }
+
+    .cp-notes-footer {
+        min-height: 58px !important;
+        padding-top: 8px !important;
+        padding-bottom: 8px !important;
+    }
+}
+
 </style>
 
 <script>
