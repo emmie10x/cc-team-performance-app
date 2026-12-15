@@ -605,7 +605,7 @@ Route::middleware(['auth', 'role:super_admin,admin,mis'])->group(function () {
 
     // CC Teams - View
 
-Route::middleware(['auth', 'role:super_admin,admin'])->group(function () {
+Route::middleware(['auth', 'role:super_admin'])->group(function () {
 
     Route::get(
 
@@ -697,7 +697,7 @@ Route::middleware(['auth', 'role:super_admin,mis'])->group(function () {
 
     */
 
-    Route::middleware(['auth', 'role:super_admin,admin,mis'])->group(function () {
+    Route::middleware(['auth', 'role:super_admin,mis'])->group(function () {
 
     Route::get('/reports', [
 
@@ -1111,6 +1111,37 @@ Route::middleware(['auth', 'throttle:180,1'])
         Route::delete('/{note}', [\App\Http\Controllers\PersonalNotesController::class, 'destroy'])
             ->whereNumber('note')
             ->name('destroy');
+    });
+
+// Super Admin-only granular access administration. Existing User Management
+// remains responsible for account creation, role changes and team assignment.
+Route::middleware(['auth', 'role:super_admin'])
+    ->prefix('access-management')
+    ->name('access-management.')
+    ->group(function () {
+        Route::get('/', [\App\Http\Controllers\AccessManagementController::class, 'index'])
+            ->name('index');
+
+        Route::get('/users/{user}/edit', [\App\Http\Controllers\AccessManagementController::class, 'edit'])
+            ->whereNumber('user')
+            ->name('users.edit');
+
+        Route::patch('/users/{user}', [\App\Http\Controllers\AccessManagementController::class, 'update'])
+            ->whereNumber('user')
+            ->name('users.update');
+
+        Route::post('/users/{user}/reset-overrides', [\App\Http\Controllers\AccessManagementController::class, 'resetOverrides'])
+            ->whereNumber('user')
+            ->name('users.reset-overrides');
+
+        Route::put('/role-templates', [\App\Http\Controllers\AccessManagementController::class, 'updateRoleTemplates'])
+            ->name('role-templates.update');
+
+        Route::get('/export/register', [\App\Http\Controllers\AccessReportController::class, 'register'])
+            ->name('export.register');
+
+        Route::get('/export/audit', [\App\Http\Controllers\AccessReportController::class, 'audit'])
+            ->name('export.audit');
     });
 
 require __DIR__ . '/support.php';
