@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Services\AccessPermissionService;
 
 #[Fillable([
     'name',
@@ -139,6 +140,24 @@ class User extends Authenticatable
     public function loginSessions(): HasMany
     {
         return $this->hasMany(UserLoginSession::class, 'user_id');
+    }
+
+    /** Permission overrides assigned directly to this account. */
+    public function permissionOverrides(): HasMany
+    {
+        return $this->hasMany(UserPermissionOverride::class, 'user_id');
+    }
+
+    /** Access changes that target this account. */
+    public function accessAuditLogs(): HasMany
+    {
+        return $this->hasMany(AccessAuditLog::class, 'target_user_id');
+    }
+
+    /** Check a granular permission without bypassing the role ceiling. */
+    public function canAccessPermission(string $permissionKey): bool
+    {
+        return app(AccessPermissionService::class)->can($this, $permissionKey);
     }
 
     /**
