@@ -70,10 +70,30 @@
             $sidebarRoleValue = $sidebarRole instanceof \BackedEnum
                 ? $sidebarRole->value
                 : (string) $sidebarRole;
+
+            // Cache effective permission checks for this sidebar render.
+            $sidebarPermissionCache = [];
+            $sidebarCan = function (string $permissionKey) use ($sidebarUser, &$sidebarPermissionCache): bool {
+                if (!array_key_exists($permissionKey, $sidebarPermissionCache)) {
+                    $sidebarPermissionCache[$permissionKey] = $sidebarUser->canAccessPermission($permissionKey);
+                }
+
+                return $sidebarPermissionCache[$permissionKey];
+            };
         @endphp
 
-        {{-- Dashboard is kept as a direct destination. --}}
-        @if (!$sidebarIsQa)
+        {{-- Dashboard is shown only when the account has its role-specific dashboard permission. --}}
+        @php
+            $dashboardPermission = match ($sidebarRoleValue) {
+                'admin' => 'dashboard.admin.view',
+                'mis' => 'dashboard.mis.view',
+                'qa' => 'dashboard.qa.view',
+                'counsellor' => 'dashboard.counsellor.view',
+                default => null,
+            };
+            $showDashboardLink = $sidebarIsSuperAdmin || ($dashboardPermission && $sidebarCan($dashboardPermission));
+        @endphp
+        @if (!$sidebarIsQa && $showDashboardLink)
             <a href="{{ route('dashboard') }}"
                class="nav-item {{ request()->routeIs('dashboard*') ? 'active' : '' }}"
                title="Dashboard">
@@ -82,10 +102,23 @@
             </a>
         @endif
 
+        {{-- QA Dashboard is a standalone destination, separate from the Reports accordion. --}}
+        @if ($sidebarIsQa && $sidebarCan('dashboard.qa.view'))
+            <a href="{{ route('qa.dashboard') }}"
+               class="nav-item {{ request()->routeIs('qa.dashboard') ? 'active' : '' }}"
+               title="QA Dashboard">
+                <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h4M14 12h3M7 16h3M13 16h4"/></svg></span>
+                <span class="nav-label">QA Dashboard</span>
+            </a>
+        @endif
+
         {{-- 01. Performance: team-scoped performance for managers and counsellors. --}}
         @php
             $performanceActive = request()->routeIs('counsellor.team-performance', 'counsellors*');
-            $showPerformanceGroup = $sidebarIsSuperAdmin || $sidebarIsAdmin || $sidebarIsMis || $sidebarIsCounsellor;
+            $showPerformanceGroup = (
+                ($sidebarIsCounsellor && $sidebarCan('counsellor.team_performance.view'))
+                || (($sidebarIsSuperAdmin || $sidebarIsAdmin || $sidebarIsMis) && $sidebarCan('counsellors.view'))
+            );
         @endphp
         @if ($showPerformanceGroup)
             <div class="sidebar-nav-group {{ $performanceActive ? 'is-active' : '' }}">
@@ -97,13 +130,13 @@
                     <span class="nav-group-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
                 </button>
                 <div class="sidebar-submenu" id="sidebar-performance" @if (!$performanceActive) hidden @endif>
-                    @if ($sidebarIsCounsellor)
+                    @if ($sidebarIsCounsellor && $sidebarCan('counsellor.team_performance.view'))
                         <a href="{{ route('counsellor.team-performance') }}" class="nav-item {{ request()->routeIs('counsellor.team-performance') ? 'active' : '' }}" title="Team Performance">
                             <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 15v-4"/><path d="M12 15V8"/><path d="M16 15v-6"/></svg></span>
                             <span class="nav-label">Team Performance</span>
                         </a>
                     @endif
-                    @if ($sidebarIsSuperAdmin || $sidebarIsAdmin || $sidebarIsMis)
+                    @if (($sidebarIsSuperAdmin || $sidebarIsAdmin || $sidebarIsMis) && $sidebarCan('counsellors.view'))
                         <a href="{{ route('counsellors') }}" class="nav-item {{ request()->routeIs('counsellors*') ? 'active' : '' }}" title="Counsellors Performance">
                             <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.4 3.1-5.2 7-5.2s6.2 1.8 7 5.2"/></svg></span>
                             <span class="nav-label">Counsellors Performance</span>
@@ -113,8 +146,8 @@
             </div>
         @endif
 
-        {{-- 03. Daily MIS. --}}
-        @if ($sidebarIsSuperAdmin || $sidebarIsMis)
+        {{-- 03. Daily MIS. Show only the links still permitted for this account. --}}
+        @if (($sidebarIsSuperAdmin || $sidebarIsMis) && ($sidebarCan('daily_applications.view') || $sidebarCan('unassigned_balances.view')))
             @php $dailyMisActive = request()->routeIs('daily-applications.*', 'unassigned-balances.*'); @endphp
             <div class="sidebar-nav-group {{ $dailyMisActive ? 'is-active' : '' }}">
                 <button type="button" class="nav-item nav-group-toggle {{ $dailyMisActive ? 'active' : '' }}"
@@ -125,22 +158,30 @@
                     <span class="nav-group-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
                 </button>
                 <div class="sidebar-submenu" id="sidebar-daily-mis" @if (!$dailyMisActive) hidden @endif>
+                    @if ($sidebarCan('daily_applications.view'))
                     <a href="{{ route('daily-applications.index') }}" class="nav-item {{ request()->routeIs('daily-applications.*') ? 'active' : '' }}" title="Daily Applications">
                         <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 8h8M8 12h3M14 12h2M8 16h3M14 16h2"/></svg></span>
                         <span class="nav-label">Daily Applications</span>
                     </a>
+                    @endif
+                    @if ($sidebarCan('unassigned_balances.view'))
                     <a href="{{ route('unassigned-balances.index') }}" class="nav-item {{ request()->routeIs('unassigned-balances.*') ? 'active' : '' }}" title="Unassigned Balances">
                         <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></svg></span>
                         <span class="nav-label">Unassigned Balances</span>
                     </a>
+                    @endif
                 </div>
             </div>
         @endif
 
         {{-- 04. Quality assurance. --}}
         @php
-            $qualityActive = request()->routeIs('qa.dashboard', 'qa.live-audit-schedules.*', 'qa.audit.history*', 'qa.reports*', 'qa.audit.result', 'counsellor.qa-reports.*', 'application-reports.*');
-            $showQualityGroup = $sidebarIsQa || $sidebarIsSuperAdmin || $sidebarIsCounsellor;
+            $qualityActive = request()->routeIs('qa.live-audit-schedules.*', 'qa.audit.history*', 'qa.reports*', 'qa.audit.result', 'counsellor.qa-reports.*', 'application-reports.*');
+            $showQualityGroup = (
+                ($sidebarIsQa && ($sidebarCan('qa.audit.view') || $sidebarCan('qa.reports.view')))
+                || ($sidebarIsSuperAdmin && ($sidebarCan('qa.reports.view') || $sidebarCan('application_reports.view')))
+                || ($sidebarIsCounsellor && $sidebarCan('qa.reports.view'))
+            );
         @endphp
         @if ($showQualityGroup)
             <div class="sidebar-nav-group {{ $qualityActive ? 'is-active' : '' }}">
@@ -152,11 +193,7 @@
                     <span class="nav-group-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
                 </button>
                 <div class="sidebar-submenu" id="sidebar-quality" @if (!$qualityActive) hidden @endif>
-                    @if ($sidebarIsQa)
-                        <a href="{{ route('qa.dashboard') }}" class="nav-item {{ request()->routeIs('qa.dashboard') ? 'active' : '' }}" title="QA Dashboard">
-                            <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h4M14 12h3M7 16h3M13 16h4"/></svg></span>
-                            <span class="nav-label">QA Dashboard</span>
-                        </a>
+                    @if ($sidebarIsQa && $sidebarCan('qa.audit.view'))
                         <a href="{{ route('qa.live-audit-schedules.index') }}" class="nav-item {{ request()->routeIs('qa.live-audit-schedules.*') ? 'active' : '' }}" title="Schedule Live Audits">
                             <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h6"/></svg></span>
                             <span class="nav-label">Schedule Live Audits</span>
@@ -166,19 +203,19 @@
                             <span class="nav-label">Audit History</span>
                         </a>
                     @endif
-                    @if ($sidebarIsQa || $sidebarIsSuperAdmin)
+                    @if (($sidebarIsQa || $sidebarIsSuperAdmin) && $sidebarCan('qa.reports.view'))
                         <a href="{{ route('qa.reports') }}" class="nav-item {{ request()->routeIs('qa.reports*', 'qa.audit.result') ? 'active' : '' }}" title="QA Reports">
                             <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15v-5M12 15V8M16 15V7"/></svg></span>
                             <span class="nav-label">QA Reports</span>
                         </a>
                     @endif
-                    @if ($sidebarIsSuperAdmin)
+                    @if ($sidebarIsSuperAdmin && $sidebarCan('application_reports.view'))
                         <a href="{{ route('application-reports.index') }}" class="nav-item {{ request()->routeIs('application-reports.*') ? 'active' : '' }}" title="Application Reports">
                             <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg></span>
                             <span class="nav-label">Application Reports</span>
                         </a>
                     @endif
-                    @if ($sidebarIsCounsellor)
+                    @if ($sidebarIsCounsellor && $sidebarCan('qa.reports.view'))
                         <a href="{{ route('counsellor.qa-reports.index') }}" class="nav-item {{ request()->routeIs('counsellor.qa-reports.*') ? 'active' : '' }}" title="My QA Reports">
                             <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5h7l4 4V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1z"/><path d="M14 3.5V8h4M9 12h6M9 16h6"/></svg></span>
                             <span class="nav-label">My QA Reports</span>
@@ -189,7 +226,7 @@
         @endif
 
         {{-- 05. Incentive management. --}}
-        @if ($sidebarIsSuperAdmin || $sidebarIsAdmin || $sidebarIsMis)
+        @if (($sidebarIsSuperAdmin || $sidebarIsAdmin || $sidebarIsMis) && $sidebarCan('performance.view'))
             @php $incentivesActive = request()->routeIs('performance'); @endphp
             <div class="sidebar-nav-group {{ $incentivesActive ? 'is-active' : '' }}">
                 <button type="button" class="nav-item nav-group-toggle {{ $incentivesActive ? 'active' : '' }}"
@@ -212,8 +249,14 @@
         @if ($sidebarIsSuperAdmin)
             @php
                 $administrationActive = !request()->routeIs('users.login-history.*')
-                    && request()->routeIs('target-management*', 'academic-years*', 'users*', 'teams*');
+                    && request()->routeIs('target-management*', 'academic-years*', 'users*', 'teams*', 'access-management*');
+                $showAdministrationGroup = $sidebarCan('target_management.view')
+                    || $sidebarCan('academic_years.view')
+                    || $sidebarCan('users.view')
+                    || $sidebarCan('access_management.view')
+                    || $sidebarCan('teams.manage');
             @endphp
+            @if ($showAdministrationGroup)
             <div class="sidebar-nav-group {{ $administrationActive ? 'is-active' : '' }}">
                 <button type="button" class="nav-item nav-group-toggle {{ $administrationActive ? 'active' : '' }}"
                         data-sidebar-group-toggle aria-controls="sidebar-administration"
@@ -223,24 +266,39 @@
                     <span class="nav-group-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
                 </button>
                 <div class="sidebar-submenu" id="sidebar-administration" @if (!$administrationActive) hidden @endif>
+                    @if ($sidebarCan('target_management.view'))
                     <a href="{{ route('target-management') }}" class="nav-item {{ request()->routeIs('target-management*') ? 'active' : '' }}" title="Target Management">
                         <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 16v-4M12 16V8M16 16V6"/></svg></span>
                         <span class="nav-label">Target Management</span>
                     </a>
+                    @endif
+                    @if ($sidebarCan('academic_years.view'))
                     <a href="{{ route('academic-years') }}" class="nav-item {{ request()->routeIs('academic-years*') ? 'active' : '' }}" title="Academic Years">
                         <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h2M14 14h2M8 18h2"/></svg></span>
                         <span class="nav-label">Academic Years</span>
                     </a>
+                    @endif
+                    @if ($sidebarCan('users.view'))
                     <a href="{{ route('users') }}" class="nav-item {{ request()->routeIs('users*') ? 'active' : '' }}" title="User Management">
                         <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.7-3.1 2.6-4.8 5.5-4.8s4.8 1.7 5.5 4.8M16 11.5c2.3.2 3.8 1.5 4.5 3.8M16 5.5a3 3 0 0 1 0 5.9"/></svg></span>
                         <span class="nav-label">User Management</span>
                     </a>
+                    @endif
+                    @if ($sidebarCan('access_management.view'))
+                    <a href="{{ route('access-management.index') }}" class="nav-item {{ request()->routeIs('access-management*') ? 'active' : '' }}" title="Management Access Control">
+                        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 20 6v5c0 5-3.4 8-8 10-4.6-2-8-5-8-10V6z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg></span>
+                        <span class="nav-label">Management Access Control</span>
+                    </a>
+                    @endif
+                    @if ($sidebarCan('teams.manage'))
                     <a href="{{ route('teams') }}" class="nav-item {{ request()->routeIs('teams*') ? 'active' : '' }}" title="CC Teams">
                         <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8M8 13h3M13 13h3"/></svg></span>
                         <span class="nav-label">CC Teams</span>
                     </a>
+                    @endif
                 </div>
             </div>
+            @endif
         @endif
 
         {{-- 07. Support centre; preserve all original role gates and badges. --}}
@@ -248,11 +306,19 @@
             @php
                 $supportCentreActive = request()->routeIs('support.assistance.*', 'support.chats.*', 'notifications.center.*', 'users.login-history.*', 'support.call-to-desk.*');
                 $hasSupportAssistanceLink = $sidebarIsCounsellor
-                    ? \Illuminate\Support\Facades\Route::has('support.assistance.create')
-                    : \Illuminate\Support\Facades\Route::has('support.assistance.index');
-                $hasSupportChatsLink = \Illuminate\Support\Facades\Route::has('support.chats.index');
-                $hasNotificationsLink = \Illuminate\Support\Facades\Route::has('notifications.center.index');
+                    ? (\Illuminate\Support\Facades\Route::has('support.assistance.create') && $sidebarCan('support.assistance.manage'))
+                    : (\Illuminate\Support\Facades\Route::has('support.assistance.index') && $sidebarCan('support.assistance.view'));
+                $hasSupportChatsLink = \Illuminate\Support\Facades\Route::has('support.chats.index') && $sidebarCan('support.chats.use');
+                $hasNotificationsLink = \Illuminate\Support\Facades\Route::has('notifications.center.index') && $sidebarCan('notifications.view');
+                $hasCallToDeskLink = in_array($sidebarRoleValue, ['super_admin', 'admin', 'mis'], true)
+                    && \Illuminate\Support\Facades\Route::has('support.call-to-desk.index')
+                    && $sidebarCan('support.call_to_desk.use');
+                $hasLoginHistoryLink = $sidebarIsSuperAdmin
+                    && \Illuminate\Support\Facades\Route::has('users.login-history.index')
+                    && $sidebarCan('users.login_history.view');
+                $showSupportCentre = $hasSupportAssistanceLink || $hasSupportChatsLink || $hasNotificationsLink || $hasCallToDeskLink || $hasLoginHistoryLink;
             @endphp
+            @if ($showSupportCentre)
             <div class="sidebar-nav-group {{ $supportCentreActive ? 'is-active' : '' }}">
                 <button type="button" class="nav-item nav-group-toggle {{ $supportCentreActive ? 'active' : '' }}"
                         data-sidebar-group-toggle aria-controls="sidebar-support-centre"
@@ -262,7 +328,7 @@
                     <span class="nav-group-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
                 </button>
                 <div class="sidebar-submenu" id="sidebar-support-centre" @if (!$supportCentreActive) hidden @endif>
-                    @if (in_array($sidebarRoleValue, ['super_admin', 'admin', 'mis'], true) && \Illuminate\Support\Facades\Route::has('support.call-to-desk.index'))
+                    @if ($hasCallToDeskLink)
                         <a href="{{ route('support.call-to-desk.index') }}" class="nav-item {{ request()->routeIs('support.call-to-desk.*') ? 'active' : '' }}" title="Call to Desk">
                             <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.6 3.8h3.1l1.5 4.3-2 1.5a15 15 0 0 0 5.2 5.2l1.5-2 4.3 1.5v3.1a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 6a2 2 0 0 1 2-2.2z"/><path d="M14.5 4.5a5 5 0 0 1 5 5M14.5 1.8a7.7 7.7 0 0 1 7.7 7.7"/></svg></span>
                             <span class="nav-label">Call to Desk</span>
@@ -325,7 +391,7 @@
                         </a>
                     @endif
 
-                    @if ($sidebarIsSuperAdmin)
+                    @if ($hasLoginHistoryLink)
                         <a href="{{ route('users.login-history.index') }}" class="nav-item {{ request()->routeIs('users.login-history.*') ? 'active' : '' }}" title="Login History">
                             <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></span>
                             <span class="nav-label">Login History</span>
@@ -333,6 +399,7 @@
                     @endif
                 </div>
             </div>
+            @endif
         @endif
     </nav>
 
@@ -925,6 +992,7 @@
 
 
         {{-- Profile --}}
+        @if ($sidebarCan('profile.manage'))
         <a
             href="{{ route('profile.edit') }}"
             class="nav-item sidebar-account-item {{ request()->routeIs('profile.*') ? 'active' : '' }}"
@@ -949,6 +1017,7 @@
                 My Profile
             </span>
         </a>
+        @endif
 
 
         {{-- Logout --}}
