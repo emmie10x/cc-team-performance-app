@@ -208,13 +208,6 @@ class ApplicationRulesController extends Controller
 
     private function canManage($user): bool
     {
-        if (!$user) {
-            return false;
-        }
-
-        $role = $user->role;
-        $roleValue = is_object($role) && property_exists($role, 'value') ? $role->value : (string) $role;
-
-        return in_array($roleValue, ['super_admin', 'mis'], true);
+        return $user !== null && $user->canAccessPermission('application_rules.manage');
     }
 }
