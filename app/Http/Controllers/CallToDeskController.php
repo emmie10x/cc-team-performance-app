@@ -19,8 +19,8 @@ class CallToDeskController extends Controller
      */
     public function index(Request $request): View
     {
-        $role = $this->roleValue($request);
-        abort_unless(in_array($role, ['super_admin', 'admin', 'mis'], true), 403);
+        $user = $request->user();
+        abort_unless($user && $user->canAccessPermission('support.call_to_desk.use'), 403);
 
         $teamIds = $this->accessibleTeamIds($request);
         $search = trim((string) $request->query('search', ''));
@@ -183,8 +183,7 @@ class CallToDeskController extends Controller
     {
         $user = $request->user();
         abort_unless($user, 401);
-        $role = $this->roleValue($request);
-        abort_unless(in_array($role, ['admin', 'super_admin', 'mis'], true), 403);
+        abort_unless($user->canAccessPermission('support.call_to_desk.use'), 403);
 
         $this->assertCounsellorAccess($request, $counsellor);
         if (! $counsellor->is_active || in_array(trim((string) $counsellor->name), ['Total', 'Grand Total'], true)) {
@@ -233,8 +232,7 @@ class CallToDeskController extends Controller
     {
         $user = $request->user();
         abort_unless($user, 401);
-        $role = $this->roleValue($request);
-        abort_unless(in_array($role, ['admin', 'super_admin', 'mis'], true), 403);
+        abort_unless($user->canAccessPermission('support.call_to_desk.use'), 403);
 
         $validated = $request->validate([
             'counsellor_ids' => ['required', 'array', 'min:1', 'max:100'],
@@ -245,8 +243,8 @@ class CallToDeskController extends Controller
         $requestedIds = collect($validated['counsellor_ids'])->map(fn ($id) => (int) $id)->unique()->values();
         $selectedCounsellors = Counsellor::query()->whereIn('id', $requestedIds)->get();
 
-        if ($role === 'admin') {
-            $teamIds = $this->accessibleTeamIds($request) ?? [];
+        $teamIds = $this->accessibleTeamIds($request);
+        if ($teamIds !== null) {
             $unauthorised = $selectedCounsellors->contains(
                 fn ($counsellor) => ! in_array((int) $counsellor->team_id, $teamIds, true)
             );
@@ -316,8 +314,7 @@ class CallToDeskController extends Controller
     {
         $user = $request->user();
         abort_unless($user, 401);
-        $role = $this->roleValue($request);
-        abort_unless(in_array($role, ['admin', 'super_admin', 'mis'], true), 403);
+        abort_unless($user->canAccessPermission('support.call_to_desk.use'), 403);
 
         $validated = $request->validate([
             'notification_ids' => ['required', 'array', 'min:1', 'max:100'],
@@ -346,8 +343,7 @@ class CallToDeskController extends Controller
     {
         $user = $request->user();
         abort_unless($user, 401);
-        $role = $this->roleValue($request);
-        abort_unless(in_array($role, ['admin', 'super_admin', 'mis'], true), 403);
+        abort_unless($user->canAccessPermission('support.call_to_desk.use'), 403);
 
         $validated = $request->validate([
             'counsellor_ids' => ['required', 'array', 'min:1', 'max:100'],
@@ -386,11 +382,19 @@ class CallToDeskController extends Controller
         return strtolower(trim($role instanceof \BackedEnum ? $role->value : (string) $role));
     }
 
-    /** null means unrestricted (Super Admin/MIS); an array scopes an Admin/TL. */
+    /** Only Super Admin is unrestricted; every other functional account is team-scoped. */
     private function accessibleTeamIds(Request $request): ?array
     {
-        if ($this->roleValue($request) !== 'admin') return null;
-        return $request->user()->teams()->pluck('teams.id')->map(fn ($id) => (int) $id)->all();
+        $user = $request->user();
+        if (! $user || $user->isSuperAdmin()) {
+            return null;
+        }
+
+        return collect($user->accessibleTeamIds())
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
     }
 
     private function assertCounsellorAccess(Request $request, Counsellor $counsellor): void
