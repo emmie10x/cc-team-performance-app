@@ -36,6 +36,12 @@ class CounsellorsController extends Controller
     public function index(Request $request)
 
     {
+        $user = $request->user();
+        abort_unless($user && $user->canAccessPermission('counsellors.view'), 403);
+
+        $accessibleTeamIds = $user->isSuperAdmin()
+            ? null
+            : collect($user->accessibleTeamIds())->map(fn ($id) => (int) $id)->unique()->values()->all();
 
         /*
 
@@ -53,11 +59,11 @@ class CounsellorsController extends Controller
 
             ->get();
 
-        $teams = Team::query()
-
-            ->orderBy('name')
-
-            ->get();
+        $teamsQuery = Team::query()->orderBy('name');
+        if ($accessibleTeamIds !== null) {
+            $teamsQuery->whereIn('id', $accessibleTeamIds);
+        }
+        $teams = $teamsQuery->get();
 
         /*
 
@@ -418,16 +424,16 @@ if ($consolidationMode === 'academic_year') {
 
                 ->whereNotNull('counsellor_id')
 
-                ->whereHas('counsellor', function ($query) {
-
+                ->whereHas('counsellor', function ($query) use ($accessibleTeamIds) {
                     $query->whereNotIn('name', [
 
                         'Total',
 
                         'Grand Total',
-
                     ]);
-
+                    if ($accessibleTeamIds !== null) {
+                        $query->whereIn('team_id', $accessibleTeamIds);
+                    }
                 })
 
                 ->pluck('counsellor_id')
@@ -461,13 +467,10 @@ if ($consolidationMode === 'academic_year') {
             ->whereNotNull('team_id')
 
             ->whereNotIn('name', [
-
                 'Total',
-
                 'Grand Total',
-
             ])
-
+            ->when($accessibleTeamIds !== null, fn ($query) => $query->whereIn('team_id', $accessibleTeamIds))
             ->distinct()
 
             ->pluck('team_id')
@@ -529,9 +532,8 @@ if ($consolidationMode === 'academic_year') {
         */
 
 $counsellorsQuery = Counsellor::query()
-
     ->with('team')
-
+    ->when($accessibleTeamIds !== null, fn ($query) => $query->whereIn('team_id', $accessibleTeamIds))
     ->whereNotIn('name', [
 
         'Total',
@@ -689,9 +691,8 @@ $counsellors = $counsellorsQuery
         */
 
         $filterCounsellorsQuery = Counsellor::query()
-
             ->with('team')
-
+            ->when($accessibleTeamIds !== null, fn ($query) => $query->whereIn('team_id', $accessibleTeamIds))
             ->whereNotIn('name', [
 
                 'Total',
