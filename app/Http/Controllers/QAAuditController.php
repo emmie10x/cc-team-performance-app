@@ -70,19 +70,9 @@ class QAAuditController extends Controller
         $user = $request->user();
 
 
-        $user->load('teams');
 
 
-        $teamIds = $user->teams
-
-
-            ->pluck('id')
-
-
-            ->map(fn ($id) => (int) $id)
-
-
-            ->all();
+        $teamIds = $user->accessibleTeamIds();
 
 
         $counsellorTeamId = (int) $counsellor->team_id;
@@ -160,19 +150,9 @@ class QAAuditController extends Controller
         $user = $request->user();
 
 
-        $user->load('teams');
 
 
-        $teamIds = $user->teams
-
-
-            ->pluck('id')
-
-
-            ->map(fn ($id) => (int) $id)
-
-
-            ->all();
+        $teamIds = $user->accessibleTeamIds();
 
 
         $counsellorTeamId = (int) $counsellor->team_id;
@@ -252,12 +232,8 @@ class QAAuditController extends Controller
         $user = $request->user();
         abort_unless($user, 401);
 
-        $user->loadMissing('teams');
 
-        $teamIds = $user->teams
-            ->pluck('id')
-            ->map(fn ($id) => (int) $id)
-            ->all();
+        $teamIds = $user->accessibleTeamIds();
 
         if (empty($teamIds) || ! in_array((int) $counsellor->team_id, $teamIds, true)) {
             abort(403, 'You are not authorised to call this counsellor.');
@@ -325,8 +301,7 @@ class QAAuditController extends Controller
         $user = $request->user();
         abort_unless($user, 401);
 
-        $user->loadMissing('teams');
-        $teamIds = $user->teams->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $teamIds = $user->accessibleTeamIds();
 
         abort_unless(
             ! empty($teamIds) && in_array((int) $counsellor->team_id, $teamIds, true),
@@ -390,19 +365,9 @@ class QAAuditController extends Controller
     $user = $request->user();
 
 
-    $user->load('teams');
 
 
-    $teamIds = $user->teams
-
-
-        ->pluck('id')
-
-
-        ->map(fn ($id) => (int) $id)
-
-
-        ->all();
+    $teamIds = $user->accessibleTeamIds();
 
 
     $counsellorTeamId = (int) $counsellor->team_id;
@@ -486,19 +451,9 @@ class QAAuditController extends Controller
         $user = $request->user();
 
 
-        $user->load('teams');
 
 
-        $teamIds = $user->teams
-
-
-            ->pluck('id')
-
-
-            ->map(fn ($id) => (int) $id)
-
-
-            ->all();
+        $teamIds = $user->accessibleTeamIds();
 
 
         $counsellorTeamId = (int) $counsellor->team_id;
@@ -651,19 +606,9 @@ class QAAuditController extends Controller
         $user = $request->user();
 
 
-        $user->load('teams');
 
 
-        $teamIds = $user->teams
-
-
-            ->pluck('id')
-
-
-            ->map(fn ($id) => (int) $id)
-
-
-            ->all();
+        $teamIds = $user->accessibleTeamIds();
 
 
         if (
@@ -866,18 +811,7 @@ class QAAuditController extends Controller
 
         } else {
 
-            $user->load('teams');
-
-
-            $teamIds = $user->teams
-
-                ->pluck('id')
-
-                ->map(fn ($id) => (int) $id)
-
-                ->values()
-
-                ->all();
+            $teamIds = $user->accessibleTeamIds();
 
         }
 
@@ -1019,19 +953,9 @@ class QAAuditController extends Controller
         $user = $request->user();
 
 
-        $user->load('teams');
 
 
-        $teamIds = $user->teams
-
-
-            ->pluck('id')
-
-
-            ->map(fn ($id) => (int) $id)
-
-
-            ->all();
+        $teamIds = $user->accessibleTeamIds();
 
 
         if (empty($teamIds)) {
@@ -1412,19 +1336,9 @@ class QAAuditController extends Controller
         */
 
 
-        $user->load('teams');
 
 
-        $teamIds = $user->teams
-
-
-            ->pluck('id')
-
-
-            ->map(fn ($id) => (int) $id)
-
-
-            ->all();
+        $teamIds = $user->accessibleTeamIds();
 
 
         $counsellorTeamId = (int) $counsellor->team_id;
@@ -2067,10 +1981,7 @@ class QAAuditController extends Controller
 
         $user = $request->user();
 
-        $user->load('teams');
-
-
-        $teamIds = $user->teams->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $teamIds = $user->accessibleTeamIds();
 
         if (empty($teamIds)) {
 
@@ -2150,9 +2061,7 @@ class QAAuditController extends Controller
 
         $user = $request->user();
 
-        $user->load('teams');
-
-        $teamIds = $user->teams->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $teamIds = $user->accessibleTeamIds();
 
 
         if (empty($teamIds)) {
@@ -2494,19 +2403,9 @@ class QAAuditController extends Controller
         $user = $request->user();
 
 
-        $user->load('teams');
 
 
-        $teamIds = $user->teams
-
-
-            ->pluck('id')
-
-
-            ->map(fn ($id) => (int) $id)
-
-
-            ->all();
+        $teamIds = $user->accessibleTeamIds();
 
 
         if (empty($teamIds)) {
@@ -2690,19 +2589,9 @@ class QAAuditController extends Controller
         $user = $request->user();
 
 
-        $user->load('teams');
 
 
-        $teamIds = $user->teams
-
-
-            ->pluck('id')
-
-
-            ->map(fn ($id) => (int) $id)
-
-
-            ->all();
+        $teamIds = $user->accessibleTeamIds();
 
 
         if (empty($teamIds)) {
@@ -2805,22 +2694,7 @@ class QAAuditController extends Controller
         $user = $request->user();
 
 
-        $user->load('teams');
-
-
-        $teamIds = $user->teams
-
-
-            ->pluck('id')
-
-
-            ->map(fn ($id) => (int) $id)
-
-
-            ->values()
-
-
-            ->all();
+        $teamIds = $user->accessibleTeamIds();
 
 
         if (empty($teamIds)) {
@@ -3672,7 +3546,10 @@ class QAAuditController extends Controller
         */
 
 
-        $teams = $user->teams;
+        $teams = DB::table('teams')
+            ->whereIn('id', $teamIds)
+            ->orderBy('name')
+            ->get(['id', 'name']);
 
 
         $filterCounsellors = Counsellor::query()
@@ -3819,22 +3696,7 @@ class QAAuditController extends Controller
         $user = $request->user();
 
 
-        $user->load('teams');
-
-
-        $teamIds = $user->teams
-
-
-            ->pluck('id')
-
-
-            ->map(fn ($id) => (int) $id)
-
-
-            ->values()
-
-
-            ->all();
+        $teamIds = $user->accessibleTeamIds();
 
 
         if (empty($teamIds)) {
