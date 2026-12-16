@@ -18,7 +18,7 @@ class LiveAuditRescheduleController extends Controller
     {
         $user = $request->user();
 
-        abort_unless($user && $this->roleValue($user) === 'qa', 403);
+        abort_unless($user && $user->canAccessPermission('qa.audit.view'), 403);
 
         $requests = DB::table('qa_live_audit_reschedule_requests as sr')
             ->join(
@@ -274,7 +274,7 @@ class LiveAuditRescheduleController extends Controller
     ): RedirectResponse {
         $user = $request->user();
 
-        abort_unless($user && $this->roleValue($user) === 'qa', 403);
+        abort_unless($user && $user->canAccessPermission('qa.live_audit.manage'), 403);
 
         $validated = $request->validate([
             'decision' => ['required', 'in:approve,decline'],
