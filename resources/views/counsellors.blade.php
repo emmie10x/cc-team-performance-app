@@ -1482,53 +1482,68 @@ body:has(.counsellor-page) .page-shell {
 }
 
 
-/* Header Excel export button — matches the dashboard's compact download control. */
+/* Header export: icon-only control on the navy header, with no background tile. */
 .counsellor-page .counsellor-header-actions {
     position: relative;
     z-index: 1;
     display: inline-flex;
     align-items: center;
     justify-content: flex-end;
-    gap: 12px;
     flex: 0 0 auto;
 }
 .counsellor-page .counsellor-export-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    display: inline-grid;
+    place-items: center;
     width: 42px;
-    min-width: 42px;
     height: 42px;
-    border: 1px solid rgba(219, 229, 241, .92);
-    border-radius: 11px;
-    background: rgba(255, 255, 255, .97);
-    color: #2563eb;
-    box-shadow: 0 3px 10px rgba(8, 25, 55, .12);
+    min-width: 42px;
+    min-height: 42px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #ffffff;
+    box-shadow: none;
     text-decoration: none;
     cursor: pointer;
-    transition: background .18s ease, border-color .18s ease, color .18s ease, transform .18s ease, box-shadow .18s ease;
+    transition: color .18s ease, transform .18s ease;
 }
 .counsellor-page .counsellor-export-btn:hover {
-    background: #ffffff;
-    border-color: #bfdbfe;
-    color: #1d4ed8;
+    background: transparent;
+    border-color: transparent;
+    color: #bfdbfe;
     transform: translateY(-1px);
-    box-shadow: 0 6px 16px rgba(8, 25, 55, .16);
+    box-shadow: none;
+}
+.counsellor-page .counsellor-export-btn:active {
+    transform: translateY(0);
+    box-shadow: none;
 }
 .counsellor-page .counsellor-export-btn:focus-visible {
-    outline: 3px solid rgba(96, 165, 250, .42);
-    outline-offset: 3px;
+    outline: 2px solid rgba(255, 255, 255, .8);
+    outline-offset: 2px;
+}
+.counsellor-page .counsellor-export-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    flex: 0 0 24px;
+    border-radius: 0;
+    background: transparent;
+    color: currentColor;
 }
 .counsellor-page .counsellor-export-btn svg {
     display: block;
-    width: 18px;
-    height: 18px;
+    width: 22px;
+    height: 22px;
     fill: none;
     stroke: currentColor;
-    stroke-width: 1.8;
+    stroke-width: 1.9;
     stroke-linecap: round;
     stroke-linejoin: round;
 }
+.counsellor-page .counsellor-export-label { display: none !important; }
 @media (max-width: 680px) {
     .counsellor-page .counsellor-header-actions {
         align-self: flex-end;
@@ -1612,22 +1627,14 @@ body:has(.counsellor-page) .page-shell {
                 title="Download Counsellors Performance as Excel"
                 aria-label="Download Counsellors Performance as Excel"
             >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M12 3v11"></path>
-                    <path d="m8 10 4 4 4-4"></path>
-                    <path d="M5 17v3h14v-3"></path>
-                </svg>
+                <span class="counsellor-export-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M12 3v11"></path>
+                        <path d="m8 10 4 4 4-4"></path>
+                        <path d="M5 17v3h14v-3"></path>
+                    </svg>
+                </span>
             </a>
-
-            <div class="counsellor-roster-badge">
-
-                <span class="live-dot"></span>
-
-                <span>Active Counsellors</span>
-
-                <strong>{{ $tableCounsellorCount }}</strong>
-
-            </div>
 
         </div>
 
