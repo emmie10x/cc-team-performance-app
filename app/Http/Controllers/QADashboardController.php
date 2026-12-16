@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AcademicYear;
 use App\Models\Counsellor;
 use App\Models\QAAudit;
+use App\Models\Team;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -25,13 +26,17 @@ class QADashboardController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        $user->load('teams');
+        $teamIds = $user->accessibleTeamIds();
+        abort_unless(
+            $user->isSuperAdmin() || $teamIds !== [],
+            403,
+            'No CC teams are assigned to your account. Ask Super Admin to assign your permitted teams in User Management.'
+        );
 
-        $teamIds = $user->teams
-            ->pluck('id')
-            ->map(fn ($id) => (int) $id)
-            ->values()
-            ->all();
+        $teams = Team::query()
+            ->whereIn('id', $teamIds)
+            ->orderBy('name')
+            ->get();
 
 
         /*
@@ -807,7 +812,7 @@ $auditPeriodLabel = match ($selectedPeriod) {
             $academicYears,
 
         'teams' =>
-            $user->teams,
+            $teams,
 
         'selectedAcademicYearId' =>
             $selectedAcademicYearId,
