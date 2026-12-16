@@ -1835,7 +1835,7 @@ body:has(.counsellor-page) .page-shell {
 
             >
 
-                CC Team
+                Team Name
 
             </label>
 
@@ -1859,7 +1859,7 @@ body:has(.counsellor-page) .page-shell {
 
                 >
 
-                    All CC Teams
+                    All Teams
 
                 </option>
 
@@ -1989,7 +1989,7 @@ body:has(.counsellor-page) .page-shell {
 
             <div class="counsellor-filter-help">
 
-                Follows the selected CC Team and current roster.
+                Follows the selected team and current roster.
 
             </div>
 
@@ -2169,7 +2169,7 @@ body:has(.counsellor-page) .page-shell {
                 </div>
                 <div class="counsellor-summary-pills">
                     <span class="counsellor-summary-pill">{{ $cpCount }} counsellors in view</span>
-                    <span class="counsellor-summary-pill">{{ $cpTeams->count() }} CC Teams</span>
+                    <span class="counsellor-summary-pill">{{ $cpTeams->count() }} Teams</span>
                 </div>
             </div>
             <div class="cp-section-body">
@@ -2295,11 +2295,9 @@ body:has(.counsellor-page) .page-shell {
                     @forelse($cpTopRows as $spotlightRow)
                         @php
                             $spotlightName = trim($spotlightRow['counsellor']->name ?? 'Counsellor');
-                            $spotlightInitials = collect(preg_split('/\s+/', $spotlightName))->filter()->take(2)->map(fn ($part) => strtoupper(substr($part, 0, 1)))->implode('');
                             $spotlightUrl = request()->fullUrlWithQuery(['counsellor' => $spotlightRow['counsellor']->id, 'team' => $spotlightRow['team']?->id]);
                         @endphp
                         <a class="cp-insight-item" href="{{ $spotlightUrl }}">
-                            <span class="cp-insight-avatar">{{ $spotlightInitials ?: 'C' }}</span>
                             <span class="cp-insight-main">
                                 <span class="cp-insight-name">{{ $spotlightName }}</span>
                                 <span class="cp-insight-team">{{ $spotlightRow['team']?->name ?? '—' }}</span>
@@ -2323,11 +2321,9 @@ body:has(.counsellor-page) .page-shell {
                     @forelse($cpAttentionRows as $spotlightRow)
                         @php
                             $spotlightName = trim($spotlightRow['counsellor']->name ?? 'Counsellor');
-                            $spotlightInitials = collect(preg_split('/\s+/', $spotlightName))->filter()->take(2)->map(fn ($part) => strtoupper(substr($part, 0, 1)))->implode('');
                             $spotlightUrl = request()->fullUrlWithQuery(['counsellor' => $spotlightRow['counsellor']->id, 'team' => $spotlightRow['team']?->id]);
                         @endphp
                         <a class="cp-insight-item" href="{{ $spotlightUrl }}">
-                            <span class="cp-insight-avatar" style="background:#fff3f3;border-color:#f3dddd;color:#b94a4f;">{{ $spotlightInitials ?: 'C' }}</span>
                             <span class="cp-insight-main">
                                 <span class="cp-insight-name">{{ $spotlightName }}</span>
                                 <span class="cp-insight-team">{{ $spotlightRow['team']?->name ?? '—' }}</span>
@@ -2361,47 +2357,6 @@ body:has(.counsellor-page) .page-shell {
 
 
 
-        @php
-
-
-
-            $profileName =
-
-                trim($selectedCounsellor->name ?? '');
-
-
-
-            $profileInitials = collect(
-
-                preg_split('/\s+/', $profileName)
-
-            )
-
-            ->filter()
-
-            ->take(2)
-
-            ->map(
-
-                fn ($part) =>
-
-                    strtoupper(substr($part, 0, 1))
-
-            )
-
-            ->implode('');
-
-
-
-            if ($profileInitials === '') {
-
-                $profileInitials = 'C';
-
-            }
-
-
-
-        @endphp
 
 
 
@@ -2416,17 +2371,6 @@ body:has(.counsellor-page) .page-shell {
 
 
                 <div class="counsellor-profile-identity">
-
-
-
-                    <div class="counsellor-profile-avatar">
-
-                        {{ $profileInitials }}
-
-                    </div>
-
-
-
                     <div>
 
 
@@ -3842,7 +3786,7 @@ body:has(.counsellor-page) .page-shell {
 
                                 <th>Counsellor</th>
 
-                                <th>CC Team</th>
+                                <th>Team Name</th>
 
                                 <th>Response</th>
 
@@ -4322,7 +4266,7 @@ body:has(.counsellor-page) .page-shell {
 
                             <th>Counsellor</th>
 
-                            <th>CC Team</th>
+                            <th>Team Name</th>
 
                             <th>Target</th>
 
@@ -4377,51 +4321,6 @@ body:has(.counsellor-page) .page-shell {
                                         $tableCounsellor->name ?? ''
 
                                     );
-
-
-
-                                $initials = collect(
-
-                                    preg_split('/\s+/', $name)
-
-                                )
-
-                                ->filter()
-
-                                ->take(2)
-
-                                ->map(
-
-                                    fn ($part) =>
-
-                                        strtoupper(
-
-                                            substr(
-
-                                                $part,
-
-                                                0,
-
-                                                1
-
-                                            )
-
-                                        )
-
-                                )
-
-                                ->implode('');
-
-
-
-                                if ($initials === '') {
-
-                                    $initials = 'C';
-
-                                }
-
-
-
                                 $statusClass = match($row['status']) {
 
                                     'Top' => 'badge-success',
@@ -4542,17 +4441,6 @@ body:has(.counsellor-page) .page-shell {
                                         class="counsellor-name-link"
 
                                     >
-
-
-
-                                        <span class="counsellor-mini-avatar">
-
-                                            {{ $initials }}
-
-                                        </span>
-
-
-
                                         <span>
 
                                             {{ $tableCounsellor->name }}
