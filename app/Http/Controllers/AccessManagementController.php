@@ -7,6 +7,7 @@ use App\Models\Permission;
 use App\Models\RolePermission;
 use App\Models\User;
 use App\Models\UserPermissionOverride;
+use App\Models\UserFunctionalAccessGroup;
 use App\Services\AccessPermissionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,6 +31,8 @@ class AccessManagementController extends Controller
 
         $users = User::query()
             ->with('teams:id,name')
+            ->with('counsellor.team:id,name')
+            ->with('functionalAccessGroups:id,user_id,group_key')
             ->withMax('loginSessions', 'login_at')
             ->withMax('accessAuditLogs', 'created_at')
             ->withCount('permissionOverrides')
@@ -54,7 +57,8 @@ class AccessManagementController extends Controller
             ->orderBy('module')
             ->orderBy('sort_order')
             ->get()
-            ->filter(fn (Permission $permission) => in_array($selectedRole, $permission->allowed_roles ?? [], true))
+            ->filter(fn (Permission $permission) => in_array($selectedRole, $permission->allowed_roles ?? [], true)
+                && !$this->permissions->isFunctionalPermissionKey($permission->key))
             ->values();
 
         $templateIds = $templatePermissions->pluck('id')->all();
@@ -73,8 +77,10 @@ class AccessManagementController extends Controller
             ->paginate(25, ['*'], 'audit_page')
             ->withQueryString();
 
+        $functionalGroups = config('functional_access_groups.groups', []);
+
         return view('access-management.index', compact(
-            'tab', 'users', 'roles', 'selectedRole', 'templatePermissions', 'auditLogs', 'roleTemplateChanges', 'roleAccountCount'
+            'tab', 'users', 'roles', 'selectedRole', 'templatePermissions', 'auditLogs', 'roleTemplateChanges', 'roleAccountCount', 'functionalGroups'
         ));
     }
 
@@ -90,14 +96,22 @@ class AccessManagementController extends Controller
             ->orderBy('module')
             ->orderBy('sort_order')
             ->get()
-            ->filter(fn (Permission $permission) => in_array($role, $permission->allowed_roles ?? [], true))
+            ->filter(fn (Permission $permission) =>
+                in_array($role, $permission->allowed_roles ?? [], true)
+                || ($this->permissions->isFunctionalPermissionKey($permission->key)
+                    && !$this->permissions->isProtectedPermission($permission->key))
+            )
             ->values();
 
         $permissions->each(function (Permission $permission) use ($user): void {
+            $isFunctional = $this->permissions->isFunctionalPermissionKey($permission->key);
             $permission->setAttribute(
                 'role_default',
-                (bool) ($permission->rolePermissions->first()?->is_allowed ?? false)
+                $isFunctional
+                    ? $this->permissions->groupAllowsPermission($user, $permission->key)
+                    : (bool) ($permission->rolePermissions->first()?->is_allowed ?? false)
             );
+            $permission->setAttribute('access_source_label', $isFunctional ? 'Functional group' : 'Role default');
             $permission->setAttribute(
                 'override_effect',
                 $permission->userOverrides->first()?->effect
@@ -108,9 +122,15 @@ class AccessManagementController extends Controller
             );
         });
 
-        $teamNames = $user->teams()->orderBy('name')->pluck('name');
+        $user->loadMissing('counsellor.team');
+        $teamNames = $user->isCounsellor()
+            ? collect([$user->counsellor?->team?->name])->filter()->values()
+            : $user->teams()->orderBy('name')->pluck('name');
 
-        return view('access-management.user', compact('user', 'role', 'permissions', 'teamNames'));
+        $assignedFunctionalGroups = $this->permissions->assignedFunctionalGroupKeys($user);
+        $functionalGroupLabels = config('functional_access_groups.groups', []);
+
+        return view('access-management.user', compact('user', 'role', 'permissions', 'teamNames', 'assignedFunctionalGroups', 'functionalGroupLabels'));
     }
 
     public function update(Request $request, User $user): RedirectResponse
@@ -134,9 +154,13 @@ class AccessManagementController extends Controller
         foreach ($validated['permissions'] as $permissionId => $effect) {
             $permission = $permissions->get((int) $permissionId);
             abort_unless(
-                $permission && in_array($role, $permission->allowed_roles ?? [], true),
+                $permission && (
+                    in_array($role, $permission->allowed_roles ?? [], true)
+                    || ($this->permissions->isFunctionalPermissionKey($permission->key)
+                        && !$this->permissions->isProtectedPermission($permission->key))
+                ),
                 422,
-                'One or more selected permissions are outside this account role.'
+                'One or more selected permissions are outside this account role or functional access scope.'
             );
         }
 
@@ -222,7 +246,119 @@ class AccessManagementController extends Controller
 
         return redirect()
             ->route('access-management.users.edit', $user)
-            ->with('success', 'All individual overrides have been reset to the role template.');
+            ->with('success', 'All individual overrides have been reset to the applicable role and functional-group defaults.');
+    }
+
+    public function updateFunctionalGroup(Request $request, User $user): RedirectResponse
+    {
+        abort_if($user->isSuperAdmin(), 403, 'Super Admin access is protected and cannot be changed.');
+
+        $validated = $request->validate([
+            'group_key' => ['required', Rule::in(array_keys(config('functional_access_groups.groups', [])))],
+            'enabled' => ['required', 'boolean'],
+            'reason' => ['required', 'string', 'min:8', 'max:500'],
+        ]);
+
+        $groupKey = $validated['group_key'];
+        $enabled = (bool) $validated['enabled'];
+        $actor = $request->user();
+        $role = $this->permissions->roleValue($user->role);
+        $groupDefinitions = config('functional_access_groups.groups', []);
+        $childKeys = array_values(array_filter(array_keys($groupDefinitions), fn ($key) => $key !== 'management_oversight'));
+
+        DB::transaction(function () use ($user, $groupKey, $enabled, $actor, $role, $validated, $groupDefinitions, $childKeys, $request): void {
+            $beforeRows = UserFunctionalAccessGroup::query()
+                ->where('user_id', $user->id)
+                ->lockForUpdate()
+                ->pluck('group_key')
+                ->all();
+            $before = in_array('management_oversight', $beforeRows, true)
+                ? array_keys($groupDefinitions)
+                : $beforeRows;
+
+            if ($groupKey === 'management_oversight') {
+                UserFunctionalAccessGroup::query()->where('user_id', $user->id)->delete();
+                if ($enabled) {
+                    UserFunctionalAccessGroup::query()->create([
+                        'user_id' => $user->id,
+                        'group_key' => 'management_oversight',
+                        'assigned_by' => $actor->id,
+                    ]);
+                }
+            } else {
+                $hasManagementBundle = in_array('management_oversight', $beforeRows, true);
+
+                if ($hasManagementBundle) {
+                    // Expand the composite group into explicit child groups
+                    // when one child is changed, preserving the other four.
+                    UserFunctionalAccessGroup::query()
+                        ->where('user_id', $user->id)
+                        ->where('group_key', 'management_oversight')
+                        ->delete();
+
+                    foreach ($childKeys as $childKey) {
+                        if ($childKey === $groupKey && !$enabled) {
+                            continue;
+                        }
+
+                        UserFunctionalAccessGroup::query()->updateOrCreate(
+                            ['user_id' => $user->id, 'group_key' => $childKey],
+                            ['assigned_by' => $actor->id],
+                        );
+                    }
+                } elseif ($enabled) {
+                    UserFunctionalAccessGroup::query()->updateOrCreate(
+                        ['user_id' => $user->id, 'group_key' => $groupKey],
+                        ['assigned_by' => $actor->id],
+                    );
+                } else {
+                    UserFunctionalAccessGroup::query()
+                        ->where('user_id', $user->id)
+                        ->where('group_key', $groupKey)
+                        ->delete();
+                }
+            }
+
+            $afterRows = UserFunctionalAccessGroup::query()
+                ->where('user_id', $user->id)
+                ->pluck('group_key')
+                ->all();
+            $after = in_array('management_oversight', $afterRows, true)
+                ? array_keys($groupDefinitions)
+                : $afterRows;
+
+            foreach ($groupDefinitions as $key => $definition) {
+                $wasEnabled = in_array($key, $before, true);
+                $isEnabled = in_array($key, $after, true);
+                if ($wasEnabled === $isEnabled) {
+                    continue;
+                }
+
+                $this->permissions->recordAudit(
+                    (int) $actor->id,
+                    (int) $user->id,
+                    $role,
+                    null,
+                    'functional_group_updated',
+                    $wasEnabled ? 'enabled' : 'disabled',
+                    $isEnabled ? 'enabled' : 'disabled',
+                    $validated['reason'],
+                    [
+                        'functional_group_key' => $key,
+                        'permission_label' => $definition['label'],
+                        'permission_key' => null,
+                    ],
+                    $request->ip(),
+                    $request->userAgent(),
+                );
+            }
+        });
+
+        $this->permissions->forgetUserCache($user);
+
+        return redirect()
+            ->route('access-management.index', ['tab' => 'users'])
+            ->with('success', 'Functional access groups updated. The account login role was not changed.');
     }
 
     public function updateRoleTemplates(Request $request): RedirectResponse
@@ -239,7 +375,10 @@ class AccessManagementController extends Controller
         $permissions = Permission::query()
             ->where('is_active', true)
             ->get()
-            ->filter(fn (Permission $permission) => in_array($role, $permission->allowed_roles ?? [], true))
+            ->filter(fn (Permission $permission) =>
+                in_array($role, $permission->allowed_roles ?? [], true)
+                && !$this->permissions->isFunctionalPermissionKey($permission->key)
+            )
             ->keyBy('id');
 
         abort_if($selectedIds->diff($permissions->keys())->isNotEmpty(), 422, 'A permission is outside this role boundary.');
@@ -280,6 +419,6 @@ class AccessManagementController extends Controller
 
         return redirect()
             ->route('access-management.index', ['tab' => 'roles', 'role' => $role])
-            ->with('success', 'Role template saved. Individual account overrides were preserved.');
+            ->with('success', 'Role template saved. Functional groups and individual account overrides were preserved.');
     }
 }
