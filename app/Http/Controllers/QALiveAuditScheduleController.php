@@ -17,10 +17,9 @@ class QALiveAuditScheduleController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
-        abort_unless($user && $this->roleValue($user) === 'qa', 403);
+        abort_unless($user && $user->canAccessPermission('qa.audit.view'), 403);
 
-        $user->loadMissing('teams');
-        $teamIds = $user->teams->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $teamIds = $user->accessibleTeamIds();
 
         $counsellors = collect();
         if (! empty($teamIds)) {
@@ -83,7 +82,7 @@ class QALiveAuditScheduleController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $user = $request->user();
-        abort_unless($user && $this->roleValue($user) === 'qa', 403);
+        abort_unless($user && $user->canAccessPermission('qa.live_audit.manage'), 403);
 
         $validated = $request->validate([
             'rows' => ['required', 'array', 'min:1', 'max:20'],
@@ -96,8 +95,7 @@ class QALiveAuditScheduleController extends Controller
             'rows.*.scheduled_date.after_or_equal' => 'A Live Audit slot must be scheduled for today or a future date.',
         ]);
 
-        $user->loadMissing('teams');
-        $teamIds = $user->teams->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $teamIds = $user->accessibleTeamIds();
 
         if (empty($teamIds)) {
             return back()->withErrors([
@@ -282,7 +280,7 @@ class QALiveAuditScheduleController extends Controller
     public function status(Request $request): JsonResponse
     {
         $user = $request->user();
-        abort_unless($user && $this->roleValue($user) === 'qa', 403);
+        abort_unless($user && $user->canAccessPermission('qa.audit.view'), 403);
 
         $rows = DB::table('qa_live_audit_requests as r')
             ->leftJoin('qa_notifications as n', 'n.id', '=', 'r.notification_id')
@@ -322,7 +320,7 @@ class QALiveAuditScheduleController extends Controller
         QALiveAuditScheduleProcessor $processor
     ): RedirectResponse {
         $user = $request->user();
-        abort_unless($user && $this->roleValue($user) === 'qa', 403);
+        abort_unless($user && $user->canAccessPermission('qa.live_audit.manage'), 403);
 
         $record = DB::table('qa_live_audit_requests')
             ->where('id', $liveAuditRequest)
@@ -333,8 +331,7 @@ class QALiveAuditScheduleController extends Controller
             abort(404);
         }
 
-        $user->loadMissing('teams');
-        $teamIds = $user->teams->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $teamIds = $user->accessibleTeamIds();
         if (! in_array((int) $record->team_id, $teamIds, true)) {
             abort(403);
         }
@@ -368,7 +365,7 @@ class QALiveAuditScheduleController extends Controller
     public function alerts(Request $request): View
     {
         $user = $request->user();
-        abort_unless($user && in_array($this->roleValue($user), ['qa', 'admin', 'super_admin'], true), 403);
+        abort_unless($user && $user->canAccessPermission('qa.live_audit.alerts.view'), 403);
 
         
 $query = DB::table('qa_live_audit_alerts as a')
@@ -385,10 +382,8 @@ $query = DB::table('qa_live_audit_alerts as a')
 
         if ($this->roleValue($user) === 'qa') {
             $query->where('r.qa_user_id', $user->id);
-        } elseif ($this->roleValue($user) === 'admin') {
-            $user->loadMissing('teams');
-            $teamIds = $user->teams->pluck('id')->map(fn ($id) => (int) $id)->all();
-            $query->whereIn('r.team_id', $teamIds);
+        } elseif (!$user->isSuperAdmin()) {
+            $query->whereIn('r.team_id', $user->accessibleTeamIds());
         }
 
         $alerts = $query
@@ -419,7 +414,7 @@ $query = DB::table('qa_live_audit_alerts as a')
     public function markAlertRead(Request $request, int $alert): RedirectResponse
     {
         $user = $request->user();
-        abort_unless($user && in_array($this->roleValue($user), ['qa', 'admin', 'super_admin'], true), 403);
+        abort_unless($user && $user->canAccessPermission('qa.live_audit.alerts.view'), 403);
 
         $record = DB::table('qa_live_audit_alerts as a')
             ->join('qa_live_audit_requests as r', 'r.id', '=', 'a.request_id')
@@ -436,10 +431,8 @@ $query = DB::table('qa_live_audit_alerts as a')
             abort(403);
         }
 
-        if ($this->roleValue($user) === 'admin') {
-            $user->loadMissing('teams');
-            $teamIds = $user->teams->pluck('id')->map(fn ($id) => (int) $id)->all();
-            abort_unless(in_array((int) $record->team_id, $teamIds, true), 403);
+        if (!$user->isSuperAdmin()) {
+            abort_unless($user->hasTeamAccess((int) $record->team_id), 403);
         }
 
         DB::table('qa_live_audit_alerts')
