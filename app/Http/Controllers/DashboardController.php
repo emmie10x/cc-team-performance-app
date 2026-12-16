@@ -30,6 +30,15 @@ class DashboardController extends Controller
             ? $user->accessibleTeamIds()
             : [];
 
+        // Functional rights never create data scope. Every non-Super-Admin
+        // opening an Admin/TL performance dashboard must have at least one
+        // team explicitly assigned in User Management.
+        abort_unless(
+            $user && ($user->isSuperAdmin() || $accessibleTeamIds !== []),
+            403,
+            'No CC teams are assigned to your account. Ask Super Admin to assign your permitted teams in User Management.'
+        );
+
         /*
         |--------------------------------------------------------------------------
         | SELECTED FILTERS
@@ -2550,7 +2559,7 @@ $records =
         */
 
         $isSuperAdminDashboard = $user && $user->isSuperAdmin();
-        $isAdminDashboard = $user && $user->isAdmin();
+        $isAdminDashboard = $user && $user->canAccessPermission('dashboard.admin.view');
         $canViewUnassignedTeamApplications = $isSuperAdminDashboard || $isAdminDashboard;
         $unassignedApplicationsByTeam = collect();
         $unassignedApplicationsTotal = 0;
