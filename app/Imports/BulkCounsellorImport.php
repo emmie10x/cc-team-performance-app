@@ -8,6 +8,7 @@ use App\Models\PerformanceTarget;
 use App\Models\PerformanceTargetRevision;
 use App\Models\Team;
 use App\Models\User;
+use App\Services\AccessPermissionService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -611,6 +612,8 @@ protected function saveCounsellorRow(array $row): void
                 'counsellor_id' =>
                     $counsellor->id,
             ]);
+
+            app(AccessPermissionService::class)->syncDefaultFunctionalGroups($user, $this->userId);
 
             if ($wasGenerated) {
 
