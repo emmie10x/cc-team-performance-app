@@ -45,7 +45,18 @@
             <div class="ae-meta-item"><small>Account status</small><span>{{ $user->is_active ? 'Active' : 'Inactive' }}</span></div>
             <div class="ae-meta-item"><small>Assigned teams</small><span>{{ $teamNames->isNotEmpty() ? $teamNames->implode(', ') : 'No team assignment' }}</span></div>
         </div>
-        <div class="ae-note">Team assignments are read-only here and continue to be controlled from User Management. These settings do not expand the user's existing role or team data scope.</div>
+        <div class="ae-note">The system role remains {{ ['admin' => 'Admin / TL', 'mis' => 'MIS', 'qa' => 'QA', 'counsellor' => 'Counsellor'][$role] ?? $role }} and is changed only through User Management. Functional groups may add approved operational capabilities, but never platform administration or extra team scope. Team assignments remain controlled in User Management.</div>
+    </section>
+
+    <section class="ae-card">
+        <div class="ae-section-title">Functional access groups</div>
+        <div class="ae-meta">
+            @foreach ($functionalGroupLabels as $groupKey => $groupDefinition)
+                @php $groupEnabled = $user->isSuperAdmin() || in_array('management_oversight', $assignedFunctionalGroups, true) || in_array($groupKey, $assignedFunctionalGroups, true); @endphp
+                <div class="ae-meta-item"><small>{{ $groupDefinition['label'] }}</small><span>{{ $groupEnabled ? 'Enabled' : 'Not assigned' }}</span></div>
+            @endforeach
+        </div>
+        <div class="ae-note">These groups are managed from the Access Control matrix. Detailed Inherit / Allow / Deny settings below can still make an individual exception. A Deny always blocks that permission.</div>
     </section>
 
     <form method="POST" action="{{ route('access-management.users.update', $user) }}">
@@ -66,7 +77,7 @@
                             <option value="allow" {{ $overrideValue === 'allow' ? 'selected' : '' }}>Allow</option>
                             <option value="deny" {{ $overrideValue === 'deny' ? 'selected' : '' }}>Deny</option>
                         </select>
-                        <span class="ae-status">Role: {{ $permission->role_default ? 'Allow' : 'Deny' }}</span>
+                        <span class="ae-status">{{ $permission->access_source_label }}: {{ $permission->role_default ? 'Allow' : 'Deny' }}</span>
                         <span class="ae-status {{ $statusClass }}">{{ $effectiveLabel }}</span>
                     </div>
                 @endforeach
@@ -78,7 +89,7 @@
                 <div class="ae-reason"><label for="accessReason">Reason for this access change</label><input id="accessReason" type="text" name="reason" minlength="8" maxlength="500" required placeholder="Enter a short reason for audit history"></div>
                 <button class="ae-btn primary" type="submit">Save permissions</button>
             </div>
-            <div class="ae-note">Inherit uses the current role template. Allow or Deny creates an account-specific override. The role's allowed modules remain a hard ceiling.</div>
+            <div class="ae-note">Inherit follows the current functional-group or role default. Allow or Deny creates an account-specific override. Functional groups do not grant Super Admin-only controls or expand team assignments.</div>
         </section>
     </form>
 
