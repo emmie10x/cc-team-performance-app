@@ -141,7 +141,7 @@ return [
         'my-notes.*' => 'personal_notes.use',
         'support.assistance.create' => 'support.assistance.manage',
         'qa.live-audit-schedules.alerts' => 'qa.live_audit.alerts.view',
-        'qa.live-audit-schedules.alerts.read' => 'notifications.manage',
+        'qa.live-audit-schedules.alerts.read' => 'qa.live_audit.alerts.view',
         'application-reports.index' => 'application_reports.view',
         'application-reports.excel' => 'application_reports.export',
         'application-reports.pdf' => 'application_reports.export',
