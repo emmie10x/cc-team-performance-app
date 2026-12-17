@@ -26,6 +26,15 @@ class ReportsController extends Controller
         $selectedMonth = $request->input('month', 'overall');
         $selectedTeam = $request->input('team');
         $selectedCounsellor = $request->input('counsellor');
+        $reportUser = $request->user();
+        $accessibleTeamIds = $reportUser && !$reportUser->isSuperAdmin()
+            ? collect($reportUser->accessibleTeamIds())->map(fn ($id) => (int) $id)->unique()->values()->all()
+            : null;
+
+        if ($selectedTeam !== null && $selectedTeam !== '' && $accessibleTeamIds !== null
+            && !in_array((int) $selectedTeam, $accessibleTeamIds, true)) {
+            abort(403, 'You do not have access to the selected team.');
+        }
 
 
         /*
@@ -56,6 +65,7 @@ class ReportsController extends Controller
 
         $teams = Team::query()
             ->where('is_active', true)
+            ->when($accessibleTeamIds !== null, fn ($query) => $query->whereIn('id', $accessibleTeamIds))
             ->orderBy('name')
             ->get();
 
@@ -235,6 +245,7 @@ class ReportsController extends Controller
 
         $counsellors = Counsellor::query()
             ->where('is_active', true)
+            ->when($accessibleTeamIds !== null, fn ($query) => $query->whereIn('team_id', $accessibleTeamIds))
             ->whereNotIn(
                 'name',
                 ['Total', 'Grand Total']
@@ -284,7 +295,8 @@ class ReportsController extends Controller
                 $selectedTeam,
                 $selectedCounsellor,
                 $currentRosterIds,
-                $reportingUploadIds
+                $reportingUploadIds,
+                $accessibleTeamIds
             );
 
         /*
@@ -306,7 +318,8 @@ class ReportsController extends Controller
                 $selectedTeam,
                 $selectedCounsellor,
                 collect(), // no current-roster restriction
-                $reportingUploadIds
+                $reportingUploadIds,
+                $accessibleTeamIds
             );
 
         $organisationRecords =
@@ -392,7 +405,8 @@ $currentRecords =
                             $currentRosterIds,
                             collect([
                                 $previousUpload->id,
-                            ])
+                            ]),
+                            $accessibleTeamIds
                         );
 
                     $previousRecords =
@@ -442,7 +456,8 @@ $currentRecords =
             $this->buildHeatmap(
                 $selectedAcademicYear,
                 $selectedTeam,
-                $selectedCounsellor
+                $selectedCounsellor,
+                $accessibleTeamIds
             );
 
 
@@ -456,7 +471,8 @@ $currentRecords =
             $this->buildAcademicYearSummary(
                 $selectedAcademicYear,
                 $selectedTeam,
-                $selectedCounsellor
+                $selectedCounsellor,
+                $accessibleTeamIds
             );
 
 
@@ -618,6 +634,16 @@ $currentRecords =
         $selectedCounsellor =
             $request->input('counsellor');
 
+        $reportUser = $request->user();
+        $accessibleTeamIds = $reportUser && !$reportUser->isSuperAdmin()
+            ? collect($reportUser->accessibleTeamIds())->map(fn ($id) => (int) $id)->unique()->values()->all()
+            : null;
+
+        if ($selectedTeam !== null && $selectedTeam !== '' && $accessibleTeamIds !== null
+            && !in_array((int) $selectedTeam, $accessibleTeamIds, true)) {
+            abort(403, 'You do not have access to the selected team.');
+        }
+
 
         $academicYears =
             AcademicYear::query()
@@ -635,10 +661,8 @@ $currentRecords =
 
         $teams =
             Team::query()
-                ->where(
-                    'is_active',
-                    true
-                )
+                ->where('is_active', true)
+                ->when($accessibleTeamIds !== null, fn ($query) => $query->whereIn('id', $accessibleTeamIds))
                 ->orderBy('name')
                 ->get();
 
@@ -798,10 +822,8 @@ $currentRecords =
 
         $counsellors =
             Counsellor::query()
-                ->where(
-                    'is_active',
-                    true
-                )
+                ->where('is_active', true)
+                ->when($accessibleTeamIds !== null, fn ($query) => $query->whereIn('team_id', $accessibleTeamIds))
                 ->whereNotIn(
                     'name',
                     [
@@ -853,7 +875,8 @@ $currentRecords =
                 $selectedTeam,
                 $selectedCounsellor,
                 $currentRosterIds,
-                $reportingUploadIds
+                $reportingUploadIds,
+                $accessibleTeamIds
             )
                 ->with([
                     'counsellor',
@@ -883,7 +906,8 @@ $organisationRecordsQuery =
         $selectedTeam,
         $selectedCounsellor,
         collect(),
-        $reportingUploadIds
+        $reportingUploadIds,
+        $accessibleTeamIds
     );
 
 if ($selectedMonth !== 'overall') {
@@ -952,7 +976,8 @@ $organisationRecords =
                             $currentRosterIds,
                             collect([
                                 $previousUpload->id,
-                            ])
+                            ]),
+                            $accessibleTeamIds
                         )
                             ->with([
                                 'counsellor',
@@ -981,7 +1006,8 @@ $organisationRecords =
             $this->buildHeatmap(
                 $selectedAcademicYear,
                 $selectedTeam,
-                $selectedCounsellor
+                $selectedCounsellor,
+                $accessibleTeamIds
             );
 
 
@@ -989,7 +1015,8 @@ $organisationRecords =
             $this->buildAcademicYearSummary(
                 $selectedAcademicYear,
                 $selectedTeam,
-                $selectedCounsellor
+                $selectedCounsellor,
+                $accessibleTeamIds
             );
 
 
@@ -1154,7 +1181,8 @@ $organisationRecords =
         $team,
         $counsellor,
         Collection $rosterIds,
-        Collection $uploadIds
+        Collection $uploadIds,
+        ?array $accessibleTeamIds = null
     ) {
 
         return PerformanceRecord::query()
@@ -1162,6 +1190,7 @@ $organisationRecords =
                 'upload_batch_id',
                 $uploadIds
             )
+            ->when($accessibleTeamIds !== null, fn ($query) => $query->whereIn('team_id', $accessibleTeamIds))
             ->whereHas(
                 'counsellor',
                 function ($query) {
@@ -1812,7 +1841,8 @@ $organisationRecords =
     private function buildAcademicYearSummary(
         $academicYear,
         $team,
-        $counsellor
+        $counsellor,
+        ?array $accessibleTeamIds = null
     ): array {
 
         if (!$academicYear) {
@@ -1838,7 +1868,8 @@ $organisationRecords =
             $this->historicalMonthlyQuery(
                 $academicYear,
                 $team,
-                $counsellor
+                $counsellor,
+                $accessibleTeamIds
             )->get();
 
 
@@ -1884,7 +1915,8 @@ $organisationRecords =
     private function historicalMonthlyQuery(
         $academicYear,
         $team,
-        $counsellor
+        $counsellor,
+        ?array $accessibleTeamIds = null
     ) {
 
         $year =
@@ -1985,6 +2017,7 @@ $organisationRecords =
                 'academic_year_id',
                 $academicYear
             )
+            ->when($accessibleTeamIds !== null, fn ($query) => $query->whereIn('team_id', $accessibleTeamIds))
             ->whereHas(
                 'counsellor',
                 function ($query) {
@@ -2030,7 +2063,8 @@ $organisationRecords =
     private function buildHeatmap(
         $academicYear,
         $team,
-        $counsellor
+        $counsellor,
+        ?array $accessibleTeamIds = null
     ): array {
 
         if (!$academicYear) {
@@ -2115,7 +2149,8 @@ $organisationRecords =
             $this->historicalMonthlyQuery(
                 $academicYear,
                 $team,
-                $counsellor
+                $counsellor,
+                $accessibleTeamIds
             )
                 ->with([
                     'counsellor',
