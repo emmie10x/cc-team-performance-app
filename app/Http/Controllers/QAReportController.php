@@ -46,11 +46,12 @@ class QAReportController extends Controller
                 ->values()
                 ->all();
         } else {
-            $user->load('teams');
-
-            $teamIds = $user->teams
-                ->pluck('id')
+            // Use the canonical scope resolver so additional QA access uses
+            // the existing linked Counsellor profile team for Counsellors,
+            // while Admin/MIS/QA accounts retain their User Management teams.
+            $teamIds = collect($user->accessibleTeamIds())
                 ->map(fn ($id) => (int) $id)
+                ->unique()
                 ->values()
                 ->all();
         }
@@ -937,12 +938,10 @@ class QAReportController extends Controller
 
 
 
-        $teams = $isSuperAdmin
-            ? DB::table('teams')
-                ->whereIn('id', $teamIds)
-                ->orderBy('name')
-                ->get()
-            : $user->teams;
+        $teams = DB::table('teams')
+            ->whereIn('id', $teamIds)
+            ->orderBy('name')
+            ->get();
 
 
 
