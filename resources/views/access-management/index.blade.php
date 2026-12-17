@@ -52,6 +52,23 @@
     .access-pill.gray{background:#f1f3f6;color:#657386;border-color:#e8ebef;}
     .access-pill.amber{background:#fff6e5;color:#95690f;border-color:#f7e8c4;}
     .access-row-link{color:#2563c8;text-decoration:none;font-size:11px;white-space:nowrap;}
+    .access-group-cell{text-align:center!important;min-width:112px;}
+    .access-group-form{display:flex;justify-content:center;align-items:center;margin:0;}
+    .access-group-toggle{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:transparent;color:#8b9aac;cursor:pointer;transition:background .15s ease,color .15s ease,transform .15s ease;}
+    .access-group-toggle:hover{background:#eef4ff;color:#245fc0;transform:scale(1.05);}
+    .access-group-toggle.is-on{color:#2563c8;}
+    .access-group-toggle.is-on svg{fill:#2563c8;stroke:#fff;}
+    .access-group-toggle.is-off svg{fill:#fff;stroke:#9aa8b8;}
+    .access-group-toggle.is-locked{color:#a6b3c2;cursor:not-allowed;background:#f3f6fa;}
+    .access-group-toggle svg{width:20px;height:20px;display:block;}
+    .access-table.matrix{min-width:1550px;}
+    .access-table.matrix th.group-heading{white-space:normal;min-width:118px;max-width:145px;text-align:center;line-height:1.35;}
+    .access-user-link{color:#19395f;text-decoration:none;font-size:12px;}
+    .access-user-link:hover{color:#2563c8;text-decoration:underline;}
+    .access-system-role{white-space:nowrap;color:#314a67;}
+    .access-matrix-legend{display:flex;gap:16px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--ap-line);background:#fff;color:#71839a;font-size:10.5px;}
+    .access-matrix-legend span{display:inline-flex;align-items:center;gap:6px;}
+    .access-matrix-legend svg{width:15px;height:15px;}
     .access-row-link:hover{text-decoration:underline;}
     .access-note{padding:12px 16px;color:#71839b;font-size:11px;line-height:1.5;background:#fafcff;border-top:1px solid var(--ap-line);}
     .access-role-switch{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:flex-end;}
@@ -84,8 +101,8 @@
     <header class="access-head">
         <div>
             <p class="eyebrow">Administration / Security</p>
-            <h1>Access &amp; Permissions</h1>
-            <p>Control module access using role templates and account-level exceptions.</p>
+            <h1>Access Control</h1>
+            <p>Assign functional responsibilities independently of each account's system role.</p>
         </div>
         <div class="access-actions">
             <a class="access-btn dark" href="{{ route('access-management.export.register') }}">↓ Access Register</a>
@@ -104,7 +121,7 @@
     </section>
 
     <nav class="access-tabs" aria-label="Access management sections">
-        <a href="{{ route('access-management.index', ['tab' => 'users']) }}" class="{{ $tab === 'users' ? 'active' : '' }}">User Access Register</a>
+        <a href="{{ route('access-management.index', ['tab' => 'users']) }}" class="{{ $tab === 'users' ? 'active' : '' }}">Functional Access Matrix</a>
         <a href="{{ route('access-management.index', ['tab' => 'roles', 'role' => $selectedRole]) }}" class="{{ $tab === 'roles' ? 'active' : '' }}">Role Templates</a>
         <a href="{{ route('access-management.index', ['tab' => 'audit']) }}" class="{{ $tab === 'audit' ? 'active' : '' }}">Access Audit</a>
     </nav>
@@ -112,63 +129,85 @@
     @if ($tab === 'users')
         <section class="access-panel">
             <div class="access-panel-head">
-                <div><h2>User Access Register</h2><p>Access is bounded by the account's existing role. Team assignments remain in User Management.</p></div>
+                <div><h2>Functional Access Matrix</h2><p>The circles assign work capabilities independently of the login role. Management &amp; Oversight enables all five functional areas; it does not grant Super Admin platform controls. Actual role changes remain in User Management.</p></div>
             </div>
             <div class="access-toolbar">
                 <input type="search" class="access-input" id="accessUserSearch" placeholder="Search by user, email, role or team..." aria-label="Search users">
                 <select class="access-select" id="accessStatusFilter" aria-label="Filter by status"><option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select>
-                <select class="access-select" id="accessRoleFilter" aria-label="Filter by role"><option value="">All roles</option><option value="super_admin">Super Admin</option><option value="admin">Admin / TL</option><option value="mis">MIS</option><option value="qa">QA</option><option value="counsellor">Counsellor</option></select>
+                <select class="access-select" id="accessRoleFilter" aria-label="Filter by system role"><option value="">All system roles</option><option value="super_admin">Super Admin</option><option value="admin">Admin / TL</option><option value="mis">MIS</option><option value="qa">QA</option><option value="counsellor">Counsellor</option></select>
+            </div>
+            <div class="access-matrix-legend">
+                <span><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="#2563c8" stroke="#2563c8"/><path d="m6.5 10 2.2 2.2 4.8-5" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg> Functional group enabled</span>
+                <span><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="#fff" stroke="#9aa8b8" stroke-width="1.5"/></svg> Not assigned</span>
+                <span>Click a user's name to open detailed Account Access. Click a circle to toggle a group; a reason is recorded in Access Audit. Individual Deny overrides continue to take precedence.</span>
             </div>
             <div class="access-table-wrap">
-                <table class="access-table" id="accessUsersTable">
-                    <thead><tr><th>User</th><th>Role</th><th>Status</th><th>Dashboard</th><th>Assigned teams</th><th>Access type</th><th>Last login</th><th>Last permission change</th><th></th></tr></thead>
+                <table class="access-table matrix" id="accessUsersTable">
+                    <thead>
+                        <tr>
+                            <th>User</th><th>System role</th><th>Status</th>
+                            @foreach ($functionalGroups as $groupKey => $groupDefinition)
+                                <th class="group-heading">{{ $groupDefinition['label'] }}</th>
+                            @endforeach
+                            <th>Assigned teams</th><th>Last login</th><th>Last access change</th>
+                        </tr>
+                    </thead>
                     <tbody>
                     @foreach ($users as $user)
                         @php
                             $roleValue = $user->role instanceof \BackedEnum ? $user->role->value : (string) $user->role;
                             $roleText = ['super_admin' => 'Super Admin', 'admin' => 'Admin / TL', 'mis' => 'MIS', 'qa' => 'QA', 'counsellor' => 'Counsellor'][$roleValue] ?? $roleValue;
-                            $dashboardPermission = [
-                                'admin' => 'dashboard.admin.view',
-                                'mis' => 'dashboard.mis.view',
-                                'qa' => 'dashboard.qa.view',
-                                'counsellor' => 'dashboard.counsellor.view',
-                            ][$roleValue] ?? null;
-                            $dashboardText = !$user->is_active
-                                ? 'Inactive'
-                                : ($roleValue === 'super_admin'
-                                    ? 'Super Admin'
-                                    : (($dashboardPermission && $user->canAccessPermission($dashboardPermission))
-                                        ? (['admin' => 'Admin', 'mis' => 'MIS', 'qa' => 'QA', 'counsellor' => 'Counsellor'][$roleValue] ?? '—')
-                                        : 'Restricted'));
                             $lastLogin = $user->login_sessions_max_login_at ? \Illuminate\Support\Carbon::parse($user->login_sessions_max_login_at)->timezone(config('app.timezone'))->format('d M Y, h:i A') : '—';
                             $lastChangeRaw = max((string) ($user->access_audit_logs_max_created_at ?? ''), (string) ($roleTemplateChanges[$roleValue] ?? ''));
                             $lastChange = $lastChangeRaw !== '' ? \Illuminate\Support\Carbon::parse($lastChangeRaw)->timezone(config('app.timezone'))->format('d M Y, h:i A') : '—';
                             $teamText = $user->teams->pluck('name')->implode(', ');
                             $statusText = $user->is_active ? 'active' : 'inactive';
-                            $roleCount = (int) ($user->permission_overrides_count ?? 0);
+                            $assignedGroupKeys = $user->functionalAccessGroups->pluck('group_key')->all();
+                            $hasManagementBundle = in_array('management_oversight', $assignedGroupKeys, true);
                         @endphp
                         <tr data-search="{{ strtolower($user->name.' '.$user->email.' '.$roleText.' '.$teamText) }}" data-status="{{ $statusText }}" data-role="{{ $roleValue }}">
-                            <td><span class="access-user">{{ $user->name }}</span><span class="access-sub">{{ $user->email }}</span></td>
-                            <td>{{ $roleText }}</td>
-                            <td><span class="access-pill {{ $user->is_active ? 'green' : 'gray' }}">{{ $user->is_active ? 'Active' : 'Inactive' }}</span></td>
-                            <td>{{ $dashboardText }}</td>
-                            <td>{{ $teamText ?: '—' }}</td>
-                            <td><span class="access-pill {{ $roleCount > 0 ? 'amber' : 'gray' }}">{{ $roleCount > 0 ? 'Custom ('.$roleCount.')' : 'Role default' }}</span></td>
-                            <td>{{ $lastLogin }}</td>
-                            <td>{{ $lastChange }}</td>
                             <td>
                                 @if (!$user->isSuperAdmin())
-                                    <a class="access-row-link" href="{{ route('access-management.users.edit', $user) }}">Manage access →</a>
+                                    <a class="access-user-link" href="{{ route('access-management.users.edit', $user) }}">{{ $user->name }}</a>
                                 @else
-                                    <span class="access-sub">Protected</span>
+                                    <span class="access-user">{{ $user->name }}</span>
                                 @endif
+                                <span class="access-sub">{{ $user->email }}</span>
                             </td>
+                            <td><span class="access-system-role">{{ $roleText }}</span><span class="access-sub">Managed in User Management</span></td>
+                            <td><span class="access-pill {{ $user->is_active ? 'green' : 'gray' }}">{{ $user->is_active ? 'Active' : 'Inactive' }}</span></td>
+                            @foreach ($functionalGroups as $groupKey => $groupDefinition)
+                                @php
+                                    $enabled = $user->isSuperAdmin() || $hasManagementBundle || in_array($groupKey, $assignedGroupKeys, true);
+                                    $locked = $user->isSuperAdmin();
+                                @endphp
+                                <td class="access-group-cell">
+                                    @if ($locked)
+                                        <span class="access-group-toggle is-on is-locked" role="img" aria-label="{{ $groupDefinition['label'] }} protected and enabled for Super Admin" title="Super Admin always has protected access">
+                                            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.2"/><path d="m6.5 10 2.2 2.2 4.8-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                        </span>
+                                    @else
+                                        <form method="POST" action="{{ route('access-management.users.functional-groups.update', $user) }}" class="access-group-form" data-functional-group-form>
+                                            @csrf @method('PATCH')
+                                            <input type="hidden" name="group_key" value="{{ $groupKey }}">
+                                            <input type="hidden" name="enabled" value="{{ $enabled ? 0 : 1 }}">
+                                            <input type="hidden" name="reason" value="">
+                                            <button type="submit" class="access-group-toggle {{ $enabled ? 'is-on' : 'is-off' }}" aria-label="{{ $enabled ? 'Remove' : 'Grant' }} {{ $groupDefinition['label'] }} for {{ $user->name }}" title="{{ $enabled ? 'Click to remove' : 'Click to grant' }} {{ $groupDefinition['label'] }}">
+                                                <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.2"/><path d="m6.5 10 2.2 2.2 4.8-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                            </button>
+                                        </form>
+                                    @endif
+                                </td>
+                            @endforeach
+                            <td>{{ $teamText ?: '—' }}</td>
+                            <td>{{ $lastLogin }}</td>
+                            <td>{{ $lastChange }}</td>
                         </tr>
                     @endforeach
                     </tbody>
                 </table>
             </div>
-            <div class="access-note">Super Admin is a protected recovery role. Account role changes, account status and team membership remain managed in User Management.</div>
+            <div class="access-note">Super Admin is a protected recovery role: all five groups are always enabled and cannot be changed. Functional groups do not change the system role, team assignments or access to User Management, Access &amp; Permissions, role changes, or other Super Admin-only controls. Upload Centre requires assignment to all active teams because the existing monthly workbook imports organisation-wide team sheets.</div>
         </section>
     @elseif ($tab === 'roles')
         <section class="access-panel">
@@ -181,7 +220,7 @@
                 </div>
             </div>
             <div class="access-template-intro">
-                <p>Select the default capabilities available to this role. Individual account overrides are kept separate.</p>
+                <p>Role Templates cover permissions outside the five functional bundles. Functional groups are assigned per account in the matrix.</p>
             </div>
             <form method="POST" action="{{ route('access-management.role-templates.update') }}">
                 @csrf @method('PUT')
@@ -208,12 +247,12 @@
                     <button type="submit" class="access-btn primary">Save role template</button>
                 </div>
             </form>
-            <div class="access-note">Role templates cannot grant permissions outside the role's current application boundaries. Super Admin is protected and is not editable here.</div>
+            <div class="access-note">Functional-group permissions are managed per account in the Functional Access Matrix and are not edited here. Super Admin-only platform controls remain protected.</div>
         </section>
     @else
         <section class="access-panel">
             <div class="access-panel-head">
-                <div><h2>Access Change History</h2><p>Records every individual override and role-template permission change.</p></div>
+                <div><h2>Access Change History</h2><p>Records functional-group assignments, individual overrides and role-template permission changes.</p></div>
                 <a class="access-btn" href="{{ route('access-management.export.audit') }}">↓ Export audit</a>
             </div>
             <div class="access-table-wrap">
@@ -245,6 +284,22 @@
 </div>
 
 @if ($tab === 'users')
+<script>
+(function () {
+    document.querySelectorAll('[data-functional-group-form]').forEach((form) => {
+        form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            const reason = window.prompt('Enter a reason for this functional access change (at least 8 characters):');
+            if (!reason || reason.trim().length < 8) {
+                window.alert('Please enter a reason containing at least 8 characters. No change was saved.');
+                return;
+            }
+            form.querySelector('[name="reason"]').value = reason.trim();
+            form.submit();
+        });
+    });
+})();
+</script>
 <script>
 (function () {
     const search = document.getElementById('accessUserSearch');
