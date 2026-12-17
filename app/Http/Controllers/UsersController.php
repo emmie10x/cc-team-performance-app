@@ -13,6 +13,7 @@ use App\Models\Team;
 use App\Models\User;
 use App\Models\UserLoginDailyActivity;
 use App\Models\UserLoginSession;
+use App\Services\AccessPermissionService;
 
 use Illuminate\Http\RedirectResponse;
 
@@ -834,6 +835,8 @@ public function index(Request $request): View
 
 
 
+            app(AccessPermissionService::class)->syncDefaultFunctionalGroups($user, auth()->id());
+
             return $user;
 
         });
@@ -1088,8 +1091,23 @@ public function index(Request $request): View
 
         $user->loadMissing('counsellor');
 
+        $previousRole = $user->role instanceof \BackedEnum ? $user->role->value : (string) $user->role;
+
         if (
-            ($user->role === 'counsellor' || $user->counsellor_id !== null || $user->counsellor !== null) &&
+            $previousRole === 'super_admin'
+            && $validated['role'] !== 'super_admin'
+            && $user->is_active
+            && User::query()->where('role', 'super_admin')->where('is_active', true)->count() <= 1
+        ) {
+            return back()
+                ->withInput()
+                ->withErrors([
+                    'role' => 'You cannot change the role of the last active Super Admin account.',
+                ]);
+        }
+
+        if (
+            ($previousRole === 'counsellor' || $user->counsellor_id !== null || $user->counsellor !== null) &&
             $validated['role'] !== 'counsellor'
         ) {
             return back()
@@ -1129,17 +1147,29 @@ public function index(Request $request): View
 
 
 
+        if ($previousRole !== $validated['role']) {
+            $accessPermissions = app(AccessPermissionService::class);
+            $accessPermissions->syncDefaultFunctionalGroups($user, auth()->id());
+            $accessPermissions->recordAudit(
+                (int) auth()->id(),
+                (int) $user->id,
+                (string) $validated['role'],
+                null,
+                'system_role_changed',
+                $previousRole,
+                (string) $validated['role'],
+                'System role changed through User Management.',
+                ['source' => 'user_management'],
+                $request->ip(),
+                $request->userAgent(),
+            );
+        }
+
         $this->syncTeamAccess(
-
             $user,
-
             $validated['role'],
-
             $validated['team_ids'] ?? []
-
         );
-
-
 
         return redirect()
 
@@ -1180,6 +1210,18 @@ public function toggleStatus(User $user): RedirectResponse
     if ($user->is(auth()->user()) && $user->is_active) {
         return back()->withErrors([
             'status' => 'You cannot deactivate your own account.',
+        ]);
+    }
+
+    // Never deactivate the last active Super Admin login.
+    $userRoleValue = $user->role instanceof \BackedEnum ? $user->role->value : (string) $user->role;
+    if (
+        $userRoleValue === 'super_admin'
+        && $user->is_active
+        && User::query()->where('role', 'super_admin')->where('is_active', true)->count() <= 1
+    ) {
+        return back()->withErrors([
+            'status' => 'You cannot deactivate the last active Super Admin account.',
         ]);
     }
 
@@ -1256,9 +1298,11 @@ public function toggleStatus(User $user): RedirectResponse
         ]);
     }
 
+    $userRoleValue = $user->role instanceof \BackedEnum ? $user->role->value : (string) $user->role;
     if (
-        $user->role === 'super_admin' &&
-        User::query()->where('role', 'super_admin')->count() <= 1
+        $userRoleValue === 'super_admin' &&
+        $user->is_active &&
+        User::query()->where('role', 'super_admin')->where('is_active', true)->count() <= 1
     ) {
         return back()->withErrors([
             'delete' => 'You cannot delete the last Super Admin account.',
@@ -1338,19 +1382,7 @@ public function toggleStatus(User $user): RedirectResponse
 
     ): void {
 
-        if (
-
-            in_array($role, [
-
-                'admin',
-
-                'mis',
-
-                'qa',
-
-            ], true)
-
-        ) {
+        if (in_array($role, ['admin', 'mis', 'qa'], true)) {
 
             $user->teams()->sync(
 
