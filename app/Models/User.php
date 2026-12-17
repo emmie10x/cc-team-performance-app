@@ -96,9 +96,7 @@ class User extends Authenticatable
             return true;
         }
 
-        return $this->teams()
-            ->where('teams.id', $teamId)
-            ->exists();
+        return in_array($teamId, $this->accessibleTeamIds(), true);
     }
 
     /**
@@ -113,6 +111,30 @@ class User extends Authenticatable
                 ->pluck('id')
                 ->map(fn ($id) => (int) $id)
                 ->all();
+        }
+
+        // A Counsellor's team is held on the linked Counsellor profile, not
+        // in team_user. Only expose that existing team when an additional
+        // team-scoped functional group has been explicitly granted.
+        if ($this->isCounsellor()) {
+            $hasTeamScopedGroup = $this->functionalAccessGroups()
+                ->whereIn('group_key', [
+                    'management_oversight',
+                    'team_leadership',
+                    'quality_assurance',
+                    'mis_operations',
+                ])
+                ->exists();
+
+            if (! $hasTeamScopedGroup) {
+                return [];
+            }
+
+            $teamId = $this->counsellor()
+                ->where('is_active', true)
+                ->value('team_id');
+
+            return $teamId ? [(int) $teamId] : [];
         }
 
         return $this->teams()
@@ -148,13 +170,19 @@ class User extends Authenticatable
         return $this->hasMany(UserPermissionOverride::class, 'user_id');
     }
 
+    /** Functional access bundles assigned independently of the login role. */
+    public function functionalAccessGroups(): HasMany
+    {
+        return $this->hasMany(UserFunctionalAccessGroup::class, 'user_id');
+    }
+
     /** Access changes that target this account. */
     public function accessAuditLogs(): HasMany
     {
         return $this->hasMany(AccessAuditLog::class, 'target_user_id');
     }
 
-    /** Check a granular permission without bypassing the role ceiling. */
+    /** Check a granular permission using role defaults, functional groups and individual overrides. */
     public function canAccessPermission(string $permissionKey): bool
     {
         return app(AccessPermissionService::class)->can($this, $permissionKey);
