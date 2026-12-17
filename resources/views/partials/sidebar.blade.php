@@ -220,12 +220,7 @@
                     <span class="nav-group-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
                 </button>
                 <div class="sidebar-submenu" id="sidebar-quality" @if (!$qualityActive) hidden @endif>
-                    @if ($sidebarCan('reports.view'))
-                        <a href="{{ route('reports') }}" class="nav-item {{ request()->routeIs('reports', 'reports.pdf') ? 'active' : '' }}" title="General Reports">
-                            <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15v-5M12 15V8M16 15v-7"/></svg></span>
-                            <span class="nav-label">General Reports</span>
-                        </a>
-                    @endif
+                    
                     @if ($sidebarCan('qa.audit.view'))
                         <a href="{{ route('qa.live-audit-schedules.index') }}" class="nav-item {{ request()->routeIs('qa.live-audit-schedules.*') ? 'active' : '' }}" title="Schedule Live Audits">
                             <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h6"/></svg></span>
