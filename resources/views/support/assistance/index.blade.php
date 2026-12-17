@@ -342,6 +342,12 @@
                                 <div class="support-muted" style="white-space:pre-line;margin-top:5px;max-width:480px;">
                                     {{ \Illuminate\Support\Str::limit($item->issue, 150) }}
                                 </div>
+                                @if ((int) ($item->attachments_count ?? 0) > 0)
+                                    <div class="support-muted" style="display:flex;align-items:center;gap:5px;margin-top:5px;">
+                                        <span aria-hidden="true">📎</span>
+                                        {{ $item->attachments_count }} screenshot{{ $item->attachments_count === 1 ? '' : 's' }} attached
+                                    </div>
+                                @endif
                                 <a class="support-open" style="display:inline-flex;margin-top:8px;" href="{{ route('support.assistance.show', $item) }}">
                                     View full request
                                 </a>
