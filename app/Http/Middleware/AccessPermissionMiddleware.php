@@ -27,17 +27,24 @@ class AccessPermissionMiddleware
 
         $permissionKey = $this->permissions->resolveRoutePermission($routeName, $request->method());
 
-        // The root dashboard route dispatches users to their role dashboard,
-        // so resolve its permission from the signed-in account's existing role.
+        // The root route dispatches to the signed-in user's preferred
+        // dashboard, or to another dashboard/landing page granted through a
+        // functional group. Do not lock out an account that has an alternate
+        // functional dashboard but has had its role-default dashboard removed.
         if (!$permissionKey && $routeName === 'dashboard') {
-            $role = $this->permissions->roleValue($user->role);
-            $permissionKey = match ($role) {
-                'admin' => 'dashboard.admin.view',
-                'mis' => 'dashboard.mis.view',
-                'qa' => 'dashboard.qa.view',
-                'counsellor' => 'dashboard.counsellor.view',
-                default => null,
-            };
+            $hasLandingAccess = collect([
+                'dashboard.admin.view',
+                'dashboard.mis.view',
+                'dashboard.qa.view',
+                'dashboard.counsellor.view',
+                'performance.view',
+                'counsellors.view',
+                'reports.view',
+                'notifications.view',
+                'profile.manage',
+            ])->contains(fn (string $key) => $this->permissions->can($user, $key));
+
+            abort_unless($hasLandingAccess, 403, 'No dashboard or landing page is currently assigned to your account.');
         }
 
         if ($permissionKey && !$this->permissions->can($user, $permissionKey)) {
