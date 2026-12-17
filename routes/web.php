@@ -1130,6 +1130,10 @@ Route::middleware(['auth', 'role:super_admin'])
             ->whereNumber('user')
             ->name('users.update');
 
+        Route::patch('/users/{user}/functional-groups', [\App\Http\Controllers\AccessManagementController::class, 'updateFunctionalGroup'])
+            ->whereNumber('user')
+            ->name('users.functional-groups.update');
+
         Route::post('/users/{user}/reset-overrides', [\App\Http\Controllers\AccessManagementController::class, 'resetOverrides'])
             ->whereNumber('user')
             ->name('users.reset-overrides');
