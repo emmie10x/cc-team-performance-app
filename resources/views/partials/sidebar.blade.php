@@ -188,12 +188,12 @@
                         <span class="nav-label">Unassigned Balances</span>
                     </a>
                     @endif
-                    @if ($sidebarCan('uploads.view'))
+                    <!-- @if ($sidebarCan('uploads.view'))
                         <a href="{{ route('uploads') }}" class="nav-item {{ request()->routeIs('uploads*') ? 'active' : '' }}" title="Upload Centre">
                             <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></span>
                             <span class="nav-label">Upload Centre</span>
                         </a>
-                    @endif
+                    @endif -->
                 </div>
             </div>
         @endif
