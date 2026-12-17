@@ -27,18 +27,14 @@ class CounsellorUnassignedAllocationService
         ?string $notes = null
     ): CounsellorUnassignedAllocation {
 
-    // Only MIS and Super Admin can allocate unassigned balances.
-$actorRole = $actor->role instanceof \BackedEnum
-    ? $actor->role->value
-    : (string) $actor->role;
-
-$actorRole = strtolower(trim($actorRole));
-
-if (!in_array($actorRole, ['super_admin', 'mis'], true)) {
-    throw new AuthorizationException(
-        'Only MIS and Super Admin can allocate unassigned balances.'
-    );
-}
+        // Allocation remains restricted to the existing MIS system role
+        // (and Super Admin bypass). A functional MIS dashboard grant alone
+        // must never delegate this sensitive write operation.
+        if (!$actor->canAccessPermission('unassigned_balances.allocate')) {
+            throw new AuthorizationException(
+                'You do not have permission to allocate unassigned balances.'
+            );
+        }
 
         if ($amount <= 0) {
             throw ValidationException::withMessages([
