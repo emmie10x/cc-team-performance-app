@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class AssistanceRequest extends Model
 {
@@ -31,6 +32,11 @@ class AssistanceRequest extends Model
             'contacted_at' => 'datetime',
             'resolved_at' => 'datetime',
         ];
+    }
+
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(AssistanceRequestAttachment::class, 'assistance_request_id')->orderBy('id');
     }
 
     public function requester(): BelongsTo
