@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AssistanceRequest;
+use App\Models\AssistanceRequestAttachment;
 
 use App\Models\PrivateConversation;
 
@@ -21,7 +22,13 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Throwable;
+use RuntimeException;
 
 use Illuminate\View\View;
 
@@ -65,6 +72,8 @@ class SupportCentreController extends Controller
 
             ->where('requester_user_id', $user->id)
 
+            ->with(['attachments' => fn ($query) => $query->where('expires_at', '>', now())])
+
             ->latest()
 
             ->paginate(10);
@@ -91,6 +100,22 @@ class SupportCentreController extends Controller
 
             'issue' => ['required', 'string', 'min:5', 'max:5000'],
 
+            'attachments' => ['nullable', 'array', 'max:3'],
+
+            'attachments.*' => ['file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+
+            'attachments_integrity' => ['nullable', 'string', 'max:4096'],
+
+        ], [
+
+            'attachments.max' => 'You can attach a maximum of 3 screenshots.',
+
+            'attachments.*.image' => 'Each attachment must be a valid image.',
+
+            'attachments.*.mimes' => 'Only PNG, JPG, JPEG and WEBP screenshots are allowed.',
+
+            'attachments.*.max' => 'Each screenshot must be 5 MB or smaller.',
+
         ]);
 
         $recipient = User::query()
@@ -103,27 +128,239 @@ class SupportCentreController extends Controller
 
             ->firstOrFail();
 
-        AssistanceRequest::create([
+        $uploadedFiles = array_values($request->file('attachments', []));
+        $clientFingerprints = [];
 
-            'requester_user_id' => $user->id,
+        if ($uploadedFiles !== []) {
+            $clientFingerprints = json_decode((string) $request->input('attachments_integrity', ''), true);
 
-            'requester_name' => $user->name,
+            if (! is_array($clientFingerprints) || count($clientFingerprints) !== count($uploadedFiles)) {
+                throw ValidationException::withMessages([
+                    'attachments' => 'Screenshot integrity information was missing. Please select the screenshots again and resubmit.',
+                ]);
+            }
 
-            'requester_role' => $this->roleValue($user),
+            foreach ($uploadedFiles as $index => $uploadedFile) {
+                $fingerprint = $clientFingerprints[$index] ?? null;
+                $sourcePath = $uploadedFile->getRealPath();
+                $sourceHash = is_string($sourcePath) ? @hash_file('sha256', $sourcePath) : false;
+                $browserHash = is_array($fingerprint) ? strtolower((string) ($fingerprint['sha256'] ?? '')) : '';
+                $browserSize = is_array($fingerprint) ? (int) ($fingerprint['size'] ?? -1) : -1;
+                $browserType = is_array($fingerprint) ? strtolower((string) ($fingerprint['type'] ?? '')) : '';
+                $serverMime = (string) $uploadedFile->getMimeType();
+                $serverSize = (int) $uploadedFile->getSize();
 
-            'recipient_user_id' => $recipient->id,
+                // Browser File.type can be inferred from the filename extension,
+                // not the actual bytes. A JPEG named "photo.png" may be reported as
+                // image/png by the browser while PHP correctly detects image/jpeg.
+                // The server-detected MIME is authoritative; verify bytes and size here.
+                if ($browserType !== $serverMime) {
+                    Log::info('Assistance screenshot browser MIME differs from detected file content; using server-detected MIME.', [
+                        'requester_user_id' => $user->id,
+                        'attachment_index' => $index,
+                        'browser_type' => $browserType,
+                        'server_detected_type' => $serverMime,
+                    ]);
+                }
 
-            'recipient_name' => $recipient->name,
+                if (
+                    ! is_string($sourceHash)
+                    || ! preg_match('/^[a-f0-9]{64}$/', $browserHash)
+                    || ! hash_equals($browserHash, $sourceHash)
+                    || $browserSize !== $serverSize
+                ) {
+                    Log::warning('Assistance screenshot differed between browser selection and PHP upload temporary file.', [
+                        'requester_user_id' => $user->id,
+                        'attachment_index' => $index,
+                        'browser_size' => $browserSize,
+                        'server_size' => $serverSize,
+                        'browser_type' => $browserType,
+                        'server_type' => $serverMime,
+                        'browser_hash_matches_server' => is_string($sourceHash) && is_string($browserHash) && hash_equals($browserHash, $sourceHash),
+                    ]);
 
-            'recipient_role' => $this->roleValue($recipient),
+                    throw ValidationException::withMessages([
+                        'attachments' => 'A screenshot changed while being uploaded. Please choose the original image again and submit the request.',
+                    ]);
+                }
+            }
+        }
 
-            'subject' => $data['subject'],
+        $submittedAt = now();
 
-            'issue' => $data['issue'],
+        $expiresAt = $submittedAt->copy()->addHours(72);
 
-            'status' => 'pending',
+        $storedPaths = [];
 
-        ]);
+        try {
+
+            DB::transaction(function () use ($user, $recipient, $data, $uploadedFiles, $clientFingerprints, $submittedAt, $expiresAt, &$storedPaths): void {
+
+                $assistanceRequest = AssistanceRequest::create([
+
+                    'requester_user_id' => $user->id,
+
+                    'requester_name' => $user->name,
+
+                    'requester_role' => $this->roleValue($user),
+
+                    'recipient_user_id' => $recipient->id,
+
+                    'recipient_name' => $recipient->name,
+
+                    'recipient_role' => $this->roleValue($recipient),
+
+                    'subject' => $data['subject'],
+
+                    'issue' => $data['issue'],
+
+                    'status' => 'pending',
+
+                    'created_at' => $submittedAt,
+
+                    'updated_at' => $submittedAt,
+
+                ]);
+
+                $disk = Storage::disk('local');
+
+                foreach ($uploadedFiles as $index => $file) {
+
+                    $mimeType = (string) $file->getMimeType();
+
+                    $extension = match ($mimeType) {
+
+                        'image/jpeg' => 'jpg',
+
+                        'image/png' => 'png',
+
+                        'image/webp' => 'webp',
+
+                        default => throw new RuntimeException('The uploaded screenshot type is not supported.'),
+
+                    };
+
+                    $uploadedAbsolutePath = $file->getRealPath();
+                    $sourceStream = is_string($uploadedAbsolutePath)
+                        ? @fopen($uploadedAbsolutePath, 'rb')
+                        : false;
+
+                    if (! is_resource($sourceStream)) {
+                        throw new RuntimeException('The uploaded screenshot could not be opened for binary storage.');
+                    }
+
+                    $storedPath = 'assistance-attachments/' . $assistanceRequest->id
+                        . '/' . Str::uuid()->toString() . '.' . $extension;
+
+                    try {
+                        $writeSucceeded = $disk->writeStream($storedPath, $sourceStream);
+                    } finally {
+                        if (is_resource($sourceStream)) {
+                            fclose($sourceStream);
+                        }
+                    }
+
+                    if (! $writeSucceeded || ! $disk->exists($storedPath)) {
+                        throw new RuntimeException('A screenshot could not be saved to private storage.');
+                    }
+
+                    $storedPaths[] = $storedPath;
+
+                    // Verify browser -> PHP -> private storage as three separate stages.
+                    $storedAbsolutePath = $disk->path($storedPath);
+                    $storedSize = (int) $disk->size($storedPath);
+                    $uploadedSize = (int) $file->getSize();
+                    $uploadedHash = is_string($uploadedAbsolutePath)
+                        ? @hash_file('sha256', $uploadedAbsolutePath)
+                        : false;
+                    $storedHash = is_file($storedAbsolutePath)
+                        ? @hash_file('sha256', $storedAbsolutePath)
+                        : false;
+                    $browserHash = strtolower((string) ($clientFingerprints[$index]['sha256'] ?? ''));
+                    $storedImageInfo = is_file($storedAbsolutePath)
+                        ? @getimagesize($storedAbsolutePath)
+                        : false;
+
+                    $browserToPhpMatches = is_string($uploadedHash)
+                        && preg_match('/^[a-f0-9]{64}$/', $browserHash)
+                        && hash_equals($browserHash, $uploadedHash);
+                    $phpToStorageMatches = is_string($uploadedHash)
+                        && is_string($storedHash)
+                        && hash_equals($uploadedHash, $storedHash);
+
+                    if (
+                        ! $browserToPhpMatches
+                        || ! $phpToStorageMatches
+                        || $storedSize !== $uploadedSize
+                        || ! is_array($storedImageInfo)
+                        || ($storedImageInfo['mime'] ?? null) !== $mimeType
+                    ) {
+                        Log::error('Assistance screenshot integrity check failed after private storage write.', [
+                            'requester_user_id' => $user->id,
+                            'request_id' => $assistanceRequest->id,
+                            'attachment_index' => $index,
+                            'browser_to_php_matches' => (bool) $browserToPhpMatches,
+                            'php_to_storage_matches' => (bool) $phpToStorageMatches,
+                            'uploaded_size' => $uploadedSize,
+                            'stored_size' => $storedSize,
+                            'mime_type' => $mimeType,
+                            'stored_image_header_valid' => is_array($storedImageInfo),
+                        ]);
+
+                        throw ValidationException::withMessages([
+                            'attachments' => 'A screenshot failed its integrity check during upload. Please select the original image again.',
+                        ]);
+                    }
+
+                    $originalName = basename(str_replace('\\', '/', (string) $file->getClientOriginalName()));
+
+                    $originalName = preg_replace('/[\x00-\x1F\x7F]/u', '', $originalName) ?: ('screenshot.' . $extension);
+
+                    // Match the stored/download filename extension to the detected image bytes.
+                    // This avoids serving JPEG content with a misleading .png filename.
+                    $originalBaseName = pathinfo($originalName, PATHINFO_FILENAME);
+                    $originalBaseName = trim((string) $originalBaseName) !== ''
+                        ? (string) $originalBaseName
+                        : 'screenshot';
+                    $originalName = $originalBaseName . '.' . $extension;
+
+                    $originalName = function_exists('mb_substr')
+
+                        ? mb_substr($originalName, 0, 255)
+
+                        : substr($originalName, 0, 255);
+
+                    $assistanceRequest->attachments()->create([
+
+                        'uploaded_by_user_id' => $user->id,
+
+                        'original_name' => $originalName,
+
+                        'stored_path' => $storedPath,
+
+                        'mime_type' => $mimeType,
+
+                        'size_bytes' => $storedSize,
+
+                        'expires_at' => $expiresAt,
+
+                    ]);
+
+                }
+
+            });
+
+        } catch (Throwable $exception) {
+
+            foreach ($storedPaths as $storedPath) {
+
+                Storage::disk('local')->delete($storedPath);
+
+            }
+
+            throw $exception;
+
+        }
 
         return redirect()
 
@@ -143,7 +380,13 @@ class SupportCentreController extends Controller
 
         abort_unless($this->isAdministrator($user), 403);
 
-        $query = AssistanceRequest::query()->latest();
+        $query = AssistanceRequest::query()
+
+            ->with(['attachments' => fn ($attachmentQuery) => $attachmentQuery->where('expires_at', '>', now())])
+
+            ->withCount(['attachments' => fn ($attachmentQuery) => $attachmentQuery->where('expires_at', '>', now())])
+
+            ->latest();
 
         if (!$this->isSuperAdmin($user)) {
 
@@ -188,6 +431,8 @@ class SupportCentreController extends Controller
             );
 
         }
+
+        $assistanceRequest->load(['attachments' => fn ($query) => $query->where('expires_at', '>', now())]);
 
         return view('support.assistance.show', compact('assistanceRequest'));
 
@@ -253,6 +498,89 @@ class SupportCentreController extends Controller
 
         return back()->with('success', 'Assistance request updated.');
 
+    }
+
+    /** Stream a screenshot only to its requester, assigned administrator or Super Admin. */
+    public function viewAssistanceAttachment(Request $request, AssistanceRequestAttachment $attachment)
+    {
+        return $this->assistanceAttachmentResponse($request, $attachment, false);
+    }
+
+    /** Download a screenshot only to its requester, assigned administrator or Super Admin. */
+    public function downloadAssistanceAttachment(Request $request, AssistanceRequestAttachment $attachment)
+    {
+        return $this->assistanceAttachmentResponse($request, $attachment, true);
+    }
+
+    private function assistanceAttachmentResponse(Request $request, AssistanceRequestAttachment $attachment, bool $download)
+    {
+        $user = $request->user();
+        abort_unless($user, 401);
+
+        $assistanceRequest = $attachment->assistanceRequest;
+        abort_unless($assistanceRequest, 404);
+
+        $isRequester = (int) $assistanceRequest->requester_user_id === (int) $user->id;
+        $isAssignedRecipient = (int) $assistanceRequest->recipient_user_id === (int) $user->id;
+
+        abort_unless($isRequester || $isAssignedRecipient || $this->isSuperAdmin($user), 403);
+        abort_if($attachment->isExpired(), 404);
+
+        $storedPath = (string) $attachment->stored_path;
+        abort_unless(
+            str_starts_with($storedPath, 'assistance-attachments/') && ! str_contains($storedPath, '..'),
+            404
+        );
+
+        abort_unless(in_array($attachment->mime_type, ['image/jpeg', 'image/png', 'image/webp'], true), 404);
+
+        $disk = Storage::disk('local');
+        abort_unless($disk->exists($storedPath), 404);
+
+        try {
+            $storedSize = (int) $disk->size($storedPath);
+            $storedMime = (string) $disk->mimeType($storedPath);
+        } catch (Throwable $exception) {
+            Log::warning('Assistance screenshot metadata could not be read from private storage.', [
+                'attachment_id' => $attachment->id,
+                'exception' => $exception->getMessage(),
+            ]);
+            abort(404);
+        }
+
+        if ($storedSize !== (int) $attachment->size_bytes || $storedMime !== $attachment->mime_type) {
+            Log::warning('Assistance screenshot metadata differs from its attachment record.', [
+                'attachment_id' => $attachment->id,
+                'record_size' => (int) $attachment->size_bytes,
+                'stored_size' => $storedSize,
+                'record_mime' => $attachment->mime_type,
+                'stored_mime' => $storedMime,
+            ]);
+            abort(404);
+        }
+
+        $safeName = basename(str_replace('\\', '/', (string) $attachment->original_name));
+        $headers = [
+            'Content-Type' => $attachment->mime_type,
+            'Content-Length' => (string) $storedSize,
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'Pragma' => 'no-cache',
+            'X-Content-Type-Options' => 'nosniff',
+            'Accept-Ranges' => 'none',
+        ];
+
+        // Stream through Laravel's configured private disk. This avoids exposing
+        // absolute server paths and avoids BinaryFileResponse/X-Sendfile behaviour.
+        Log::info('Assistance screenshot streamed from private storage.', [
+            'attachment_id' => $attachment->id,
+            'size_bytes' => $storedSize,
+            'mime_type' => $storedMime,
+            'mode' => $download ? 'download' : 'inline',
+        ]);
+
+        return $download
+            ? $disk->download($storedPath, $safeName, $headers)
+            : $disk->response($storedPath, $safeName, $headers, 'inline');
     }
 
     /** Directory for counsellors; administrators see their own conversations. */
