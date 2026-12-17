@@ -34,6 +34,30 @@
         </div>
     </section>
 
+    @if ($assistanceRequest->attachments->isNotEmpty())
+        <section class="support-card" style="margin-bottom:18px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+                <div>
+                    <h2 style="margin-bottom:4px;">Attached screenshots</h2>
+                    <p class="support-muted" style="margin:0;">Private attachments are available for 72 hours from request submission.</p>
+                </div>
+                <span class="support-muted">{{ $assistanceRequest->attachments->count() }} image(s)</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;">
+                @foreach ($assistanceRequest->attachments as $attachment)
+                    <div style="min-width:0;padding:9px;border:1px solid #e3eaf4;border-radius:11px;background:#fbfdff;">
+                        <a href="{{ route('support.attachments.view', $attachment) }}" target="_blank" rel="noopener" style="display:block;">
+                            <img src="{{ route('support.attachments.view', $attachment) }}" alt="{{ $attachment->original_name }}" loading="lazy" style="display:block;width:100%;height:145px;object-fit:contain;border-radius:7px;background:#f1f5f9;">
+                        </a>
+                        <div style="margin-top:8px;color:#334155;font-size:10px;font-weight:500;overflow-wrap:anywhere;">{{ $attachment->original_name }}</div>
+                        <div class="support-muted" style="margin-top:3px;">Expires {{ $attachment->expires_at?->format('d M Y, h:i A') }}</div>
+                        <a class="support-open" style="display:inline-flex;margin-top:8px;" href="{{ route('support.attachments.download', $attachment) }}">Download screenshot</a>
+                    </div>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     <section class="support-card">
         <h2 style="margin-bottom:12px;">Full request message</h2>
         <div style="padding:17px;border:1px solid #e4eaf5;border-radius:12px;background:#fbfdff;color:#334155;font-size:14px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere;">{{ $assistanceRequest->issue }}</div>
