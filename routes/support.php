@@ -1,4 +1,3 @@
-
 <?php
 
 use App\Http\Controllers\SupportCentreController;
@@ -53,6 +52,29 @@ Route::middleware(['auth', 'role:super_admin,admin,mis,qa'])->group(function () 
     Route::patch('/support/assistance/{assistanceRequest}/status', [SupportCentreController::class, 'updateAssistanceStatus'])
         ->whereNumber('assistanceRequest')
         ->name('support.assistance.status');
+
+});
+
+
+/*
+|--------------------------------------------------------------------------
+| Private assistance screenshot access
+|--------------------------------------------------------------------------
+|
+| Access is checked against the parent request in the controller. Only the
+| requester, assigned recipient and Super Admin can view or download images.
+|
+*/
+
+Route::middleware(['auth', 'role:super_admin,admin,mis,qa,counsellor'])->group(function () {
+
+    Route::get('/support/assistance/attachments/{attachment}', [SupportCentreController::class, 'viewAssistanceAttachment'])
+        ->whereNumber('attachment')
+        ->name('support.attachments.view');
+
+    Route::get('/support/assistance/attachments/{attachment}/download', [SupportCentreController::class, 'downloadAssistanceAttachment'])
+        ->whereNumber('attachment')
+        ->name('support.attachments.download');
 
 });
 

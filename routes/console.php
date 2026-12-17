@@ -34,3 +34,18 @@ Schedule::command('qa:process-live-audit-schedules')
 Schedule::command('support:purge-expired-chat-messages')
     ->everyMinute()
     ->withoutOverlapping(2);
+
+
+/*
+|--------------------------------------------------------------------------
+| Support Centre - 72-hour assistance screenshot cleanup
+|--------------------------------------------------------------------------
+|
+| Expired images are blocked by the attachment controller immediately at
+| expiry. This task permanently removes the private files and metadata rows.
+|
+*/
+
+Schedule::command('support:purge-expired-assistance-attachments')
+    ->everyMinute()
+    ->withoutOverlapping(2);
