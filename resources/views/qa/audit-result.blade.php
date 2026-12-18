@@ -1617,6 +1617,34 @@
         overflow: visible !important;
     }
 
+
+
+    /* Feedback notes: clean left alignment, readable type, and content-led height. */
+    .qa-result-right-column .qa-feedback-card {
+        height: auto !important;
+        min-height: 0 !important;
+        align-self: start !important;
+    }
+
+    .qa-result-right-column .qa-feedback-text {
+        display: block !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 14px 16px 16px !important;
+        color: #405572 !important;
+        font-size: 12px !important;
+        font-weight: 400 !important;
+        line-height: 1.7 !important;
+        text-align: left !important;
+        text-indent: 0 !important;
+        white-space: pre-line !important;
+        overflow-wrap: anywhere !important;
+        word-break: normal !important;
+        vertical-align: top !important;
+    }
+
 </style>
 
 
@@ -2887,7 +2915,7 @@
 
                     @if(filled($audit->feedback))
 
-                        {{ $audit->feedback }}
+                        {{ trim((string) $audit->feedback) }}
 
                     @else
 
