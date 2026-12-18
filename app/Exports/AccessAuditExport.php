@@ -46,7 +46,7 @@ class AccessAuditExport implements FromQuery, WithHeadings, WithMapping, ShouldA
     private function roleLabel(string $role): string
     {
         return match ($role) {
-            'super_admin' => 'Super Admin',
+            'super_admin' => 'Manager',
             'admin' => 'Admin / TL',
             'mis' => 'MIS',
             'qa' => 'QA',

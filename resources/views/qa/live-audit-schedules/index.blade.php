@@ -532,7 +532,7 @@
 
     @if (! $hasTeamAccess)
 
-        <div class="las-alert las-alert-warning">Your QA account does not currently have team access. Ask Super Admin to assign your team access before creating Live Audit schedules.</div>
+        <div class="las-alert las-alert-warning">Your QA account does not currently have team access. Ask Manager to assign your team access before creating Live Audit schedules.</div>
 
     @elseif ($counsellors->isEmpty())
 
@@ -710,7 +710,7 @@
 
                     </div>
 
-                    <p class="las-help">Each counsellor receives a request as soon as you submit. Their acknowledgement will update this list. Unanswered requests are escalated to the relevant Admin/TL and Super Admin after the scheduled start time plus a 5-minute grace period.</p>
+                    <p class="las-help">Each counsellor receives a request as soon as you submit. Their acknowledgement will update this list. Unanswered requests are escalated to the relevant Admin/TL and Manager after the scheduled start time plus a 5-minute grace period.</p>
 
                 </form>
 
@@ -766,7 +766,7 @@
 
                                 @if ($row->status === 'scheduled' && empty($row->response_status) && empty($row->escalated_at))
 
-                                    <form method="POST" action="{{ route('qa.live-audit-schedules.escalate', $row->id) }}" onsubmit="return confirm('Escalate this unanswered Live Audit request to the assigned Admin/TL and Super Admin?')">
+                                    <form method="POST" action="{{ route('qa.live-audit-schedules.escalate', $row->id) }}" onsubmit="return confirm('Escalate this unanswered Live Audit request to the assigned Admin/TL and Manager?')">
 
                                         @csrf
 

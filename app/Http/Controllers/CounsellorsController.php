@@ -2716,7 +2716,7 @@ public function toggleStatus(
 
         403,
 
-        'Direct counsellor status changes are disabled. Use the Super Admin offboarding workflow.'
+        'Direct counsellor status changes are disabled. Use the Manager offboarding workflow.'
 
     );
 

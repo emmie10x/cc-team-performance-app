@@ -1496,7 +1496,7 @@ public function poll(Request $request)
 
                 'info',
 
-                'This escalation belongs to another handler. A Super Admin can resolve it if necessary.',
+                'This escalation belongs to another handler. A Manager can resolve it if necessary.',
 
             ],
 
@@ -2308,13 +2308,13 @@ private function deskCallResponseItems($user)
 
     /**
 
-     * QA, Admin/TL and Super Admin: actual escalation alerts only.
+     * QA, Admin/TL and Manager: actual escalation alerts only.
 
      */
 
     /**
 
-     * QA, Admin/TL and Super Admin: actual escalation alerts only.
+     * QA, Admin/TL and Manager: actual escalation alerts only.
 
      * Read status is separate from case handling status.
 

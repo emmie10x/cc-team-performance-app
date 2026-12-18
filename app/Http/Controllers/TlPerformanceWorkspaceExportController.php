@@ -244,13 +244,13 @@ class TlPerformanceWorkspaceExportController extends Controller
     }
 
     /**
-     * Organisation-wide TL export. This is used only from the Super Admin
+     * Organisation-wide TL export. This is used only from the Manager
      * version of /tl-performance; the existing Admin/TL export stays separate.
      */
     private function exportSuperAdmin(Request $request, TlPortfolioService $portfolioService): BinaryFileResponse
     {
         $scope = (string) $request->input('scope', 'all_tls');
-        abort_unless(in_array($scope, ['all_tls', 'selected_tl', 'selected_team'], true), 422, 'Choose a valid Super Admin report scope.');
+        abort_unless(in_array($scope, ['all_tls', 'selected_tl', 'selected_team'], true), 422, 'Choose a valid Manager report scope.');
 
         $academicYear = AcademicYear::query()
             ->whereKey((int) $request->input('academic_year'))

@@ -785,7 +785,7 @@ class CounsellorTlAssignmentService
     private function assertSuperAdmin(User $actor): void
     {
         if (!$actor->isSuperAdmin()) {
-            throw new AuthorizationException('Only Super Admin can manage TL assignments.');
+            throw new AuthorizationException('Only Manager can manage TL assignments.');
         }
     }
 }

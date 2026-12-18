@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Super Admin Dashboard')
+@section('title', 'Manager Dashboard')
 
 {{-- TEMPORARY GIT SYNC TEST: 2026-12-11. Remove after push/pull verification. --}}
 
@@ -158,7 +158,7 @@
     font-size: 10px;
     font-weight: 400;
     line-height: 1.4;
-}/* Super Admin Achieved KPI: counsellor achievement + unassigned = total. */
+}/* Manager Achieved KPI: counsellor achievement + unassigned = total. */
 .dashboard-page .kpis > .card .card-value.achieved-reconciliation {
     display: flex !important;
     align-items: baseline !important;
@@ -4361,7 +4361,7 @@
 
 /* =========================================================
    DAILY PERFORMANCE + TEAM TARGET PACE
-   Additive styles — existing Super Admin dashboard styles remain intact.
+   Additive styles — existing Manager dashboard styles remain intact.
    ========================================================= */
 .dashboard-page .daily-performance-panel,
 .dashboard-page .team-target-pace-panel {
@@ -6861,7 +6861,7 @@
             <div class="page-title">
 
                 <h2>
-                    <span>Super Admin Dashboard</span>
+                    <span>Manager Dashboard</span>
                 </h2>
 
                 <p>
@@ -9456,7 +9456,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){const m=doc
                 'title' => 'Dashboard KPI Summary',
                 'sheetName' => 'KPI Summary',
                 'fileBase' => 'Dashboard_KPI_Summary',
-                'subtitle' => 'Top-level Super Admin dashboard metrics for the selected academic year, month, team and counsellor filters',
+                'subtitle' => 'Top-level Manager dashboard metrics for the selected academic year, month, team and counsellor filters',
                 'headers' => ['Performance Indicator', 'Value'],
                 'rows' => [
                     ['Active counsellors', (int) ($counsellorCount ?? 0)],
@@ -9968,7 +9968,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){const m=doc
                 URL.revokeObjectURL(objectUrl);
             }, 1500);
         } catch (error) {
-            console.error('Super Admin Excel export failed:', error);
+            console.error('Manager Excel export failed:', error);
             window.alert('The Excel file could not be generated. Please refresh the dashboard and try again.');
         }
     };

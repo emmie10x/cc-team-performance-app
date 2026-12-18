@@ -36,7 +36,7 @@ class DashboardController extends Controller
         abort_unless(
             $user && ($user->isSuperAdmin() || $accessibleTeamIds !== []),
             403,
-            'No CC teams are assigned to your account. Ask Super Admin to assign your permitted teams in User Management.'
+            'No CC teams are assigned to your account. Ask Manager to assign your permitted teams in User Management.'
         );
 
         /*
@@ -1619,7 +1619,7 @@ $records =
                 }
 
                 // Unassigned counts are team-level actual applications. Include them
-                // in Super Admin team pace only when the dashboard is not filtered
+                // in Manager team pace only when the dashboard is not filtered
                 // to one counsellor; otherwise they must not inflate an individual's pace.
                 $dailyMonthUnassignedByTeam = collect();
                 $dailyDayUnassignedByTeam = collect();

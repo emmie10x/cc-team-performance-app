@@ -305,7 +305,7 @@
         <div>
             <p class="eyebrow">Support Centre</p>
             <h1>Assistance Inbox</h1>
-            <p>Review requests assigned to you and update their progress. Super Admin can oversee all requests.</p>
+            <p>Review requests assigned to you and update their progress. Manager can oversee all requests.</p>
         </div>
     </div>
 

@@ -1102,7 +1102,7 @@ public function index(Request $request): View
             return back()
                 ->withInput()
                 ->withErrors([
-                    'role' => 'You cannot change the role of the last active Super Admin account.',
+                    'role' => 'You cannot change the role of the last active Manager account.',
                 ]);
         }
 
@@ -1213,7 +1213,7 @@ public function toggleStatus(User $user): RedirectResponse
         ]);
     }
 
-    // Never deactivate the last active Super Admin login.
+    // Never deactivate the last active Manager login.
     $userRoleValue = $user->role instanceof \BackedEnum ? $user->role->value : (string) $user->role;
     if (
         $userRoleValue === 'super_admin'
@@ -1221,7 +1221,7 @@ public function toggleStatus(User $user): RedirectResponse
         && User::query()->where('role', 'super_admin')->where('is_active', true)->count() <= 1
     ) {
         return back()->withErrors([
-            'status' => 'You cannot deactivate the last active Super Admin account.',
+            'status' => 'You cannot deactivate the last active Manager account.',
         ]);
     }
 
@@ -1305,7 +1305,7 @@ public function toggleStatus(User $user): RedirectResponse
         User::query()->where('role', 'super_admin')->where('is_active', true)->count() <= 1
     ) {
         return back()->withErrors([
-            'delete' => 'You cannot delete the last Super Admin account.',
+            'delete' => 'You cannot delete the last Manager account.',
         ]);
     }
 

@@ -421,7 +421,7 @@
 <div class="application-reports-page">
     <div class="ar-header">
         <div>
-            <div class="ar-eyebrow">Reports · Super Admin</div>
+            <div class="ar-eyebrow">Reports · Manager</div>
             <h1 class="ar-title">Application Reports</h1>
             <p class="ar-subtitle">A focused view of application activity across teams and counsellors.</p>
         </div>

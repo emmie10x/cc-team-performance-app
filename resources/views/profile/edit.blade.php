@@ -31,7 +31,7 @@
             @switch($user->role)
 
                 @case(\App\UserRole::SUPER_ADMIN)
-                    Super Admin
+                    Manager
                     @break
 
                 @case(\App\UserRole::ADMIN)
@@ -185,7 +185,7 @@
                         type="text"
                         value="@switch($user->role)
                             @case(\App\UserRole::SUPER_ADMIN)
-                                Super Admin
+                                Manager
                                 @break
                             @case(\App\UserRole::ADMIN)
                                 Admin / TL
@@ -203,7 +203,7 @@
                     >
 
                     <div class="profile-field-help">
-                        Role is managed by the Super Admin.
+                        Role is managed by the Manager.
                     </div>
 
                 </div>

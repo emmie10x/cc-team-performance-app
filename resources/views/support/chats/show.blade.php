@@ -9,7 +9,7 @@
         : (string) $otherParticipant->role;
 
     $roleLabels = [
-        'super_admin' => 'Super Admin',
+        'super_admin' => 'Manager',
         'admin' => 'Admin / TL',
         'qa' => 'QA',
         'mis' => 'MIS',

@@ -57,7 +57,7 @@ class UserLoginHistoryExport implements FromQuery, WithHeadings, WithMapping, Sh
             $session->user_name,
             $session->user_email,
             match ($session->user_role) {
-                'super_admin' => 'Super Admin',
+                'super_admin' => 'Manager',
                 'admin' => 'Admin / TL',
                 'mis' => 'MIS',
                 'qa' => 'QA',

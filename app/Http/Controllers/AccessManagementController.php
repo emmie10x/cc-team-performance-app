@@ -86,7 +86,7 @@ class AccessManagementController extends Controller
 
     public function edit(User $user): View
     {
-        abort_if($user->isSuperAdmin(), 403, 'Super Admin access is protected and cannot be overridden.');
+        abort_if($user->isSuperAdmin(), 403, 'Manager access is protected and cannot be overridden.');
 
         $role = $this->permissions->roleValue($user->role);
         $permissions = Permission::query()
@@ -135,7 +135,7 @@ class AccessManagementController extends Controller
 
     public function update(Request $request, User $user): RedirectResponse
     {
-        abort_if($user->isSuperAdmin(), 403, 'Super Admin access is protected and cannot be overridden.');
+        abort_if($user->isSuperAdmin(), 403, 'Manager access is protected and cannot be overridden.');
 
         $validated = $request->validate([
             'reason' => ['required', 'string', 'min:8', 'max:500'],
@@ -209,7 +209,7 @@ class AccessManagementController extends Controller
 
     public function resetOverrides(Request $request, User $user): RedirectResponse
     {
-        abort_if($user->isSuperAdmin(), 403, 'Super Admin access is protected and cannot be overridden.');
+        abort_if($user->isSuperAdmin(), 403, 'Manager access is protected and cannot be overridden.');
 
         $validated = $request->validate([
             'reason' => ['required', 'string', 'min:8', 'max:500'],
@@ -251,7 +251,7 @@ class AccessManagementController extends Controller
 
     public function updateFunctionalGroup(Request $request, User $user): RedirectResponse
     {
-        abort_if($user->isSuperAdmin(), 403, 'Super Admin access is protected and cannot be changed.');
+        abort_if($user->isSuperAdmin(), 403, 'Manager access is protected and cannot be changed.');
 
         $validated = $request->validate([
             'group_key' => ['required', Rule::in(array_keys(config('functional_access_groups.groups', [])))],

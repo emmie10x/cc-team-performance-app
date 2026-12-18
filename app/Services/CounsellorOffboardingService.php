@@ -36,11 +36,11 @@ class CounsellorOffboardingService
     ): array {
 
         /*
-         * Only Super Admin can perform offboarding.
+         * Only Manager can perform offboarding.
          */
         if (!$actor->isSuperAdmin()) {
             throw new AuthorizationException(
-                'Only Super Admin can offboard a counsellor.'
+                'Only Manager can offboard a counsellor.'
             );
         }
 
