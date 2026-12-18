@@ -30,7 +30,7 @@ class QADashboardController extends Controller
         abort_unless(
             $user->isSuperAdmin() || $teamIds !== [],
             403,
-            'No CC teams are assigned to your account. Ask Super Admin to assign your permitted teams in User Management.'
+            'No CC teams are assigned to your account. Ask Manager to assign your permitted teams in User Management.'
         );
 
         $teams = Team::query()

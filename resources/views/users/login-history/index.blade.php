@@ -18,7 +18,7 @@
     };
     $roleLabel = function ($role) {
         return match ((string) $role) {
-            'super_admin' => 'Super Admin',
+            'super_admin' => 'Manager',
             'admin' => 'Admin / TL',
             'mis' => 'MIS',
             'qa' => 'QA',
@@ -324,7 +324,7 @@
             <form method="GET" action="{{ route('users.login-history.index') }}" class="login-history-filters">
                 <input type="hidden" name="tab" value="sessions">
                 <div class="wide"><label for="login-search">Search user or IP</label><input id="login-search" type="text" name="search" value="{{ $filters['search'] }}" placeholder="Name, email or IP address"></div>
-                <div><label for="login-role">Role</label><select id="login-role" name="role"><option value="all">All roles</option>@foreach(['super_admin'=>'Super Admin','admin'=>'Admin / TL','mis'=>'MIS','qa'=>'QA','counsellor'=>'Counsellor'] as $value=>$label)<option value="{{ $value }}" @selected($filters['role']===$value)>{{ $label }}</option>@endforeach</select></div>
+                <div><label for="login-role">Role</label><select id="login-role" name="role"><option value="all">All roles</option>@foreach(['super_admin'=>'Manager','admin'=>'Admin / TL','mis'=>'MIS','qa'=>'QA','counsellor'=>'Counsellor'] as $value=>$label)<option value="{{ $value }}" @selected($filters['role']===$value)>{{ $label }}</option>@endforeach</select></div>
                 <div><label for="login-status">Session status</label><select id="login-status" name="status"><option value="all">All statuses</option>@foreach(['active'=>'Active','idle'=>'Idle','logged_out'=>'Logged out','interrupted'=>'Interrupted'] as $value=>$label)<option value="{{ $value }}" @selected($filters['status']===$value)>{{ $label }}</option>@endforeach</select></div>
                 <div><label for="login-from">Login from</label><input id="login-from" type="date" name="date_from" value="{{ $filters['date_from'] }}"></div>
                 <div><label for="login-to">Login to</label><input id="login-to" type="date" name="date_to" value="{{ $filters['date_to'] }}"></div>
@@ -369,7 +369,7 @@
             <form method="GET" action="{{ route('users.login-history.index') }}" class="login-history-filters">
                 <input type="hidden" name="tab" value="daily">
                 <div><label for="activity-date">Activity date (IST)</label><input id="activity-date" type="date" name="activity_date" value="{{ $activityDate }}"></div>
-                <div><label for="activity-role">Role</label><select id="activity-role" name="activity_role"><option value="all">All roles</option>@foreach(['super_admin'=>'Super Admin','admin'=>'Admin / TL','mis'=>'MIS','qa'=>'QA','counsellor'=>'Counsellor'] as $value=>$label)<option value="{{ $value }}" @selected(request('activity_role','all')===$value)>{{ $label }}</option>@endforeach</select></div>
+                <div><label for="activity-role">Role</label><select id="activity-role" name="activity_role"><option value="all">All roles</option>@foreach(['super_admin'=>'Manager','admin'=>'Admin / TL','mis'=>'MIS','qa'=>'QA','counsellor'=>'Counsellor'] as $value=>$label)<option value="{{ $value }}" @selected(request('activity_role','all')===$value)>{{ $label }}</option>@endforeach</select></div>
                 <div class="wide"><label for="activity-search">Search user</label><input id="activity-search" type="text" name="activity_search" value="{{ request('activity_search') }}" placeholder="Name or email"></div>
                 <div style="display:flex;gap:6px"><button class="login-history-submit" type="submit">Apply</button><a class="login-history-reset" href="{{ route('users.login-history.index', ['tab'=>'daily']) }}">Reset</a></div>
             </form>
@@ -419,7 +419,7 @@
             <form method="GET" action="{{ route('users.login-history.index') }}" class="login-history-filters">
                 <input type="hidden" name="tab" value="inactivity">
                 <div><label for="inactivity-level">Inactivity level</label><select id="inactivity-level" name="inactivity_level"><option value="all" @selected($inactivityLevel==='all')>All alerts</option><option value="no_record" @selected($inactivityLevel==='no_record')>No recorded login</option><option value="3_6" @selected($inactivityLevel==='3_6')>3–6 days</option><option value="7_14" @selected($inactivityLevel==='7_14')>7–14 days</option><option value="15_plus" @selected($inactivityLevel==='15_plus')>15+ days</option></select></div>
-                <div><label for="inactivity-role">Role</label><select id="inactivity-role" name="inactivity_role"><option value="all">All roles</option>@foreach(['super_admin'=>'Super Admin','admin'=>'Admin / TL','mis'=>'MIS','qa'=>'QA','counsellor'=>'Counsellor'] as $value=>$label)<option value="{{ $value }}" @selected(request('inactivity_role','all')===$value)>{{ $label }}</option>@endforeach</select></div>
+                <div><label for="inactivity-role">Role</label><select id="inactivity-role" name="inactivity_role"><option value="all">All roles</option>@foreach(['super_admin'=>'Manager','admin'=>'Admin / TL','mis'=>'MIS','qa'=>'QA','counsellor'=>'Counsellor'] as $value=>$label)<option value="{{ $value }}" @selected(request('inactivity_role','all')===$value)>{{ $label }}</option>@endforeach</select></div>
                 <div class="wide"><label for="inactivity-search">Search user</label><input id="inactivity-search" type="text" name="inactivity_search" value="{{ request('inactivity_search') }}" placeholder="Name or email"></div>
                 <div style="display:flex;gap:6px"><button class="login-history-submit" type="submit">Filter</button><a class="login-history-reset" href="{{ route('users.login-history.index', ['tab'=>'inactivity']) }}">Reset</a></div>
             </form>

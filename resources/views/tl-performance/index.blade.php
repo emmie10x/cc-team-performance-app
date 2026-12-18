@@ -780,7 +780,7 @@
     @if($isSuperAdmin)
         <div class="tl-modal-backdrop" id="saExportModal" aria-hidden="true">
             <div class="tl-modal" role="dialog" aria-modal="true" aria-labelledby="saExportModalTitle">
-                <h3 id="saExportModalTitle">Download Super Admin TL Report</h3>
+                <h3 id="saExportModalTitle">Download Manager TL Report</h3>
                 <p>Export all TL portfolios, one selected TL portfolio, or one CC Team across all TLs. The academic year and reporting period are retained.</p>
                 <form method="GET" action="{{ route('tl-performance.export') }}" id="saExportForm">
                     <input type="hidden" name="academic_year" value="{{ $selectedAcademicYear }}">

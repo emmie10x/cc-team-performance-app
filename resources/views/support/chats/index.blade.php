@@ -14,7 +14,7 @@
         $value = $role instanceof \App\UserRole ? $role->value : (string) $role;
 
         return match ($value) {
-            'super_admin' => 'Super Admin',
+            'super_admin' => 'Manager',
             'admin' => 'Admin / TL',
             'qa' => 'QA',
             'mis' => 'MIS',

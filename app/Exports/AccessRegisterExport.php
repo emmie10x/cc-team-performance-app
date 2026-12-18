@@ -122,7 +122,7 @@ class AccessRegisterExport implements FromCollection, WithHeadings, ShouldAutoSi
     private function roleLabel(string $role): string
     {
         return match ($role) {
-            UserRole::SUPER_ADMIN->value => 'Super Admin',
+            UserRole::SUPER_ADMIN->value => 'Manager',
             UserRole::ADMIN->value => 'Admin / TL',
             UserRole::MIS->value => 'MIS',
             UserRole::QA->value => 'QA',

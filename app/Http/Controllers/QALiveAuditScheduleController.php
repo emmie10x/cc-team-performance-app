@@ -99,7 +99,7 @@ class QALiveAuditScheduleController extends Controller
 
         if (empty($teamIds)) {
             return back()->withErrors([
-                'rows' => 'Your QA account has no team access. Ask Super Admin to assign your team access before scheduling audits.',
+                'rows' => 'Your QA account has no team access. Ask Manager to assign your team access before scheduling audits.',
             ])->withInput();
         }
 
@@ -356,12 +356,12 @@ class QALiveAuditScheduleController extends Controller
         return back()->with(
             $sent ? 'success' : 'info',
             $sent
-                ? 'Escalation sent to the relevant Admin/TL, Super Admin, and QA schedule alerts.'
+                ? 'Escalation sent to the relevant Admin/TL, Manager, and QA schedule alerts.'
                 : 'The request could not be escalated because its status changed. Refresh the page and check the latest response.'
         );
     }
 
-    /** In-app escalation/alert centre for QA, Admin (TL), and Super Admin. */
+    /** In-app escalation/alert centre for QA, Admin (TL), and Manager. */
     public function alerts(Request $request): View
     {
         $user = $request->user();

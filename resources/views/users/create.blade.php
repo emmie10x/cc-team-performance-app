@@ -138,7 +138,7 @@
 
                     <option value="super_admin"
                         @selected(old('role') === 'super_admin')>
-                        Super Admin
+                        Manager
                     </option>
 
                     <option value="admin"

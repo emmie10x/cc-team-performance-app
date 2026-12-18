@@ -990,7 +990,7 @@
                 <div class="sidebar-user-role">
                     @switch(auth()->user()->role)
                         @case(\App\UserRole::SUPER_ADMIN)
-                            Super Admin
+                            Manager
                             @break
 
                         @case(\App\UserRole::ADMIN)

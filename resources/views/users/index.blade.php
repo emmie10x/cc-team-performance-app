@@ -1004,7 +1004,7 @@
                 <label for="user-role">Role</label>
                 <select id="user-role" name="role">
                     <option value="all" @selected($selectedRole === 'all')>All Roles</option>
-                    <option value="super_admin" @selected($selectedRole === 'super_admin')>Super Admin</option>
+                    <option value="super_admin" @selected($selectedRole === 'super_admin')>Manager</option>
                     <option value="admin" @selected($selectedRole === 'admin')>Admin / TL</option>
                     <option value="mis" @selected($selectedRole === 'mis')>MIS</option>
                     <option value="qa" @selected($selectedRole === 'qa')>QA</option>
@@ -1059,7 +1059,7 @@
                             $roleValue = $user->role?->value;
 
                             $roleLabel = match ($roleValue) {
-                                'super_admin' => 'Super Admin',
+                                'super_admin' => 'Manager',
                                 'admin' => 'Admin / TL',
                                 'mis' => 'MIS',
                                 'qa' => 'QA',

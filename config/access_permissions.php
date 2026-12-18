@@ -39,7 +39,7 @@ return [
         // Targeting and team administration.
         ['key' => 'unassigned_balances.view', 'module' => 'Target Management', 'label' => 'View unassigned balances', 'description' => 'View unassigned target and achievement balances.', 'allowed_roles' => ['mis']],
         ['key' => 'unassigned_balances.allocate', 'module' => 'Target Management', 'label' => 'Allocate unassigned balances', 'description' => 'Allocate unassigned targets and achievements.', 'allowed_roles' => ['mis']],
-        ['key' => 'teams.view', 'module' => 'Teams', 'label' => 'View CC teams', 'description' => 'View CC team information. Reserved for Super Admin access.', 'allowed_roles' => ['super_admin']],
+        ['key' => 'teams.view', 'module' => 'Teams', 'label' => 'View CC teams', 'description' => 'View CC team information. Reserved for Manager access.', 'allowed_roles' => ['super_admin']],
         ['key' => 'teams.manage', 'module' => 'Teams', 'label' => 'Manage CC teams', 'description' => 'Create, update and enable or disable teams.', 'allowed_roles' => ['super_admin']],
         ['key' => 'target_management.view', 'module' => 'Target Management', 'label' => 'View target management', 'description' => 'Open target management.', 'allowed_roles' => ['super_admin']],
         ['key' => 'target_management.manage', 'module' => 'Target Management', 'label' => 'Manage targets', 'description' => 'Create and update performance targets.', 'allowed_roles' => ['super_admin']],

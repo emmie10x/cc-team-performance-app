@@ -145,7 +145,7 @@
                             old('role', $user->role)
                             === 'super_admin'
                         )>
-                        Super Admin
+                        Manager
                     </option>
 
                     <option value="admin"

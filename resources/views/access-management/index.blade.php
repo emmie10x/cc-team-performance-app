@@ -148,12 +148,12 @@
     @if ($tab === 'users')
         <section class="access-panel">
             <div class="access-panel-head">
-                <div><h2>Functional Access Matrix</h2><p>The circles assign work capabilities independently of the login role. Management &amp; Oversight enables all five functional areas; it does not grant Super Admin platform controls. Actual role changes remain in User Management.</p></div>
+                <div><h2>Functional Access Matrix</h2><p>The circles assign work capabilities independently of the login role. Management &amp; Oversight enables all five functional areas; it does not grant Manager platform controls. Actual role changes remain in User Management.</p></div>
             </div>
             <div class="access-toolbar">
                 <input type="search" class="access-input" id="accessUserSearch" placeholder="Search by user, email, role or team..." aria-label="Search users">
                 <select class="access-select" id="accessStatusFilter" aria-label="Filter by status"><option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select>
-                <select class="access-select" id="accessRoleFilter" aria-label="Filter by system role"><option value="">All system roles</option><option value="super_admin">Super Admin</option><option value="admin">Admin / TL</option><option value="mis">MIS</option><option value="qa">QA</option><option value="counsellor">Counsellor</option></select>
+                <select class="access-select" id="accessRoleFilter" aria-label="Filter by system role"><option value="">All system roles</option><option value="super_admin">Manager</option><option value="admin">Admin / TL</option><option value="mis">MIS</option><option value="qa">QA</option><option value="counsellor">Counsellor</option></select>
             </div>
             <div class="access-matrix-legend">
                 <span><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="#fff" stroke="#2864d7" stroke-width="1.7"/><circle cx="10" cy="10" r="3.6" fill="#2864d7"/></svg> Functional group enabled</span>
@@ -175,7 +175,7 @@
                     @foreach ($users as $user)
                         @php
                             $roleValue = $user->role instanceof \BackedEnum ? $user->role->value : (string) $user->role;
-                            $roleText = ['super_admin' => 'Super Admin', 'admin' => 'Admin / TL', 'mis' => 'MIS', 'qa' => 'QA', 'counsellor' => 'Counsellor'][$roleValue] ?? $roleValue;
+                            $roleText = ['super_admin' => 'Manager', 'admin' => 'Admin / TL', 'mis' => 'MIS', 'qa' => 'QA', 'counsellor' => 'Counsellor'][$roleValue] ?? $roleValue;
                             $lastLogin = $user->login_sessions_max_login_at ? \Illuminate\Support\Carbon::parse($user->login_sessions_max_login_at)->timezone(config('app.timezone'))->format('d M Y, h:i A') : '—';
                             $lastChangeRaw = max((string) ($user->access_audit_logs_max_created_at ?? ''), (string) ($roleTemplateChanges[$roleValue] ?? ''));
                             $lastChange = $lastChangeRaw !== '' ? \Illuminate\Support\Carbon::parse($lastChangeRaw)->timezone(config('app.timezone'))->format('d M Y, h:i A') : '—';
@@ -202,7 +202,7 @@
                                 @endphp
                                 <td class="access-group-cell">
                                     @if ($locked)
-                                        <span class="access-group-toggle is-on is-locked" role="img" aria-label="{{ $groupDefinition['label'] }} protected and enabled for Super Admin" title="Super Admin always has protected access">
+                                        <span class="access-group-toggle is-on is-locked" role="img" aria-label="{{ $groupDefinition['label'] }} protected and enabled for Manager" title="Manager always has protected access">
                                             <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.2"/><path d="m6.5 10 2.2 2.2 4.8-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                                         </span>
                                     @else
@@ -226,7 +226,7 @@
                     </tbody>
                 </table>
             </div>
-            <div class="access-note">Super Admin is a protected recovery role: all five groups are always enabled and cannot be changed. Functional groups do not change the system role, team assignments or access to User Management, Access &amp; Permissions, role changes, or other Super Admin-only controls. Upload Centre requires assignment to all active teams because the existing monthly workbook imports organisation-wide team sheets.</div>
+            <div class="access-note">Manager is a protected recovery role: all five groups are always enabled and cannot be changed. Functional groups do not change the system role, team assignments or access to User Management, Access &amp; Permissions, role changes, or other Manager-only controls. Upload Centre requires assignment to all active teams because the existing monthly workbook imports organisation-wide team sheets.</div>
         </section>
     @elseif ($tab === 'roles')
         <section class="access-panel">
@@ -266,7 +266,7 @@
                     <button type="submit" class="access-btn primary">Save role template</button>
                 </div>
             </form>
-            <div class="access-note">Functional-group permissions are managed per account in the Functional Access Matrix and are not edited here. Super Admin-only platform controls remain protected.</div>
+            <div class="access-note">Functional-group permissions are managed per account in the Functional Access Matrix and are not edited here. Manager-only platform controls remain protected.</div>
         </section>
     @else
         <section class="access-panel">
@@ -284,7 +284,7 @@
                             <td>{{ $log->created_at?->timezone(config('app.timezone'))->format('d M Y, h:i A') }}</td>
                             <td>{{ $log->actor?->name ?? 'Deleted user' }}<span class="access-sub">{{ $log->actor?->email }}</span></td>
                             <td>{{ $log->targetUser?->name ?? 'Role template' }}<span class="access-sub">{{ $log->targetUser?->email }}</span></td>
-                            <td>{{ ['super_admin' => 'Super Admin', 'admin' => 'Admin / TL', 'mis' => 'MIS', 'qa' => 'QA', 'counsellor' => 'Counsellor'][$roleValue] ?? $roleValue }}</td>
+                            <td>{{ ['super_admin' => 'Manager', 'admin' => 'Admin / TL', 'mis' => 'MIS', 'qa' => 'QA', 'counsellor' => 'Counsellor'][$roleValue] ?? $roleValue }}</td>
                             <td>{{ $log->permission?->label ?? ($log->metadata['permission_label'] ?? '—') }}</td>
                             <td>{{ str_replace('_', ' ', $log->action) }}</td>
                             <td>{{ $log->previous_value ?? '—' }}</td>

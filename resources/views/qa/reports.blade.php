@@ -3184,7 +3184,7 @@ body.qa-summary-modal-open { overflow: hidden; }
 
             >
 
-                ← {{ ($isSuperAdmin ?? false) ? 'Super Admin Dashboard' : 'QA Dashboard' }}
+                ← {{ ($isSuperAdmin ?? false) ? 'Manager Dashboard' : 'QA Dashboard' }}
 
             </a>
 
@@ -3212,7 +3212,7 @@ body.qa-summary-modal-open { overflow: hidden; }
 
                 <span class="qa-report-role-dot"></span>
 
-                {{ ($isSuperAdmin ?? false) ? 'Super Admin' : 'QA' }}
+                {{ ($isSuperAdmin ?? false) ? 'Manager' : 'QA' }}
 
             </div>
 

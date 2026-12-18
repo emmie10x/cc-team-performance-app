@@ -89,7 +89,7 @@
                 <div class="ae-reason"><label for="accessReason">Reason for this access change</label><input id="accessReason" type="text" name="reason" minlength="8" maxlength="500" required placeholder="Enter a short reason for audit history"></div>
                 <button class="ae-btn primary" type="submit">Save permissions</button>
             </div>
-            <div class="ae-note">Inherit follows the current functional-group or role default. Allow or Deny creates an account-specific override. Functional groups do not grant Super Admin-only controls or expand team assignments.</div>
+            <div class="ae-note">Inherit follows the current functional-group or role default. Allow or Deny creates an account-specific override. Functional groups do not grant Manager-only controls or expand team assignments.</div>
         </section>
     </form>
 
