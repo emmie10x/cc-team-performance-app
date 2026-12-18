@@ -2838,6 +2838,239 @@
         .qa-reports-page .qa-reports-header-actions .qa-report-button { white-space: normal !important; }
     }
 
+
+
+/* ==============================================================
+   CLICKABLE QA REPORT KPI CARDS + DETAIL MODAL
+   Mirrors the interactive KPI pattern used on the QA dashboard.
+   ============================================================== */
+.qa-reports-page .qa-summary-trigger {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    text-align: left !important;
+    font-family: inherit !important;
+    cursor: pointer !important;
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    transition: transform .17s ease, border-color .17s ease, box-shadow .17s ease !important;
+}
+
+.qa-reports-page .qa-summary-trigger:hover {
+    transform: translateY(-2px) !important;
+    border-color: #b9cfee !important;
+    box-shadow: 0 9px 22px rgba(34, 76, 139, .10) !important;
+}
+
+.qa-reports-page .qa-summary-trigger:focus-visible {
+    outline: 3px solid rgba(49, 94, 251, .25) !important;
+    outline-offset: 3px !important;
+}
+
+.qa-reports-page .qa-summary-trigger .qa-summary-meta {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    width: 100% !important;
+}
+
+.qa-reports-page .qa-summary-action {
+    flex: 0 0 auto !important;
+    color: #4773b8 !important;
+    font-size: 9px !important;
+    opacity: .88 !important;
+    white-space: nowrap !important;
+    transition: transform .17s ease, color .17s ease !important;
+}
+.qa-reports-page .qa-summary-green .qa-summary-action { color: #16834f !important; }
+.qa-reports-page .qa-summary-amber .qa-summary-action { color: #a96a13 !important; }
+.qa-reports-page .qa-summary-red .qa-summary-action { color: #c63c3c !important; }
+.qa-reports-page .qa-summary-trigger:hover .qa-summary-action { transform: translateX(2px) !important; opacity: 1 !important; }
+
+.qa-summary-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+}
+.qa-summary-modal.is-open { display: flex; }
+.qa-summary-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 31, 55, .50);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+.qa-summary-dialog {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    width: min(1080px, 100%);
+    max-height: min(82vh, 850px);
+    overflow: hidden;
+    border: 1px solid #d7e4f5;
+    border-radius: 15px;
+    background: #fff;
+    box-shadow: 0 22px 65px rgba(16, 38, 72, .25);
+    animation: qaSummaryModalIn .18s ease-out;
+}
+@keyframes qaSummaryModalIn {
+    from { opacity: 0; transform: translateY(8px) scale(.99); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.qa-summary-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 17px 20px;
+    border-bottom: 1px solid #dce7f7;
+    background: linear-gradient(110deg, #eaf2ff 0%, #f7faff 55%, #fff 100%);
+}
+.qa-summary-modal-eyebrow {
+    margin-bottom: 4px;
+    color: #6f86a8;
+    font-size: 8px;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+}
+.qa-summary-modal-title {
+    margin: 0;
+    color: #173b75;
+    font-size: 17px;
+    font-weight: 500 !important;
+    line-height: 1.25;
+}
+.qa-summary-modal-close {
+    display: grid;
+    place-items: center;
+    flex: 0 0 31px;
+    width: 31px;
+    height: 31px;
+    border: 1px solid #d6e2f2;
+    border-radius: 8px;
+    background: #fff;
+    color: #536985;
+    font-family: inherit;
+    font-size: 19px;
+    line-height: 1;
+    cursor: pointer;
+}
+.qa-summary-modal-close:hover { background: #edf4ff; }
+.qa-summary-modal-body {
+    overflow-y: auto;
+    padding: 16px 18px 19px;
+}
+.qa-summary-modal-stat {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 16px;
+    padding: 13px 15px;
+    border: 1px solid #dce7f7;
+    border-left: 4px solid #3978ed;
+    border-radius: 10px;
+    background: linear-gradient(105deg, #edf5ff 0%, #fff 100%);
+}
+.qa-summary-dialog[data-detail="green"] .qa-summary-modal-stat { border-left-color: #16a36a; background: linear-gradient(105deg, #edf9f2, #fff); }
+.qa-summary-dialog[data-detail="amber"] .qa-summary-modal-stat { border-left-color: #e6a23c; background: linear-gradient(105deg, #fff8eb, #fff); }
+.qa-summary-dialog[data-detail="red"] .qa-summary-modal-stat { border-left-color: #e05252; background: linear-gradient(105deg, #fff1f1, #fff); }
+.qa-summary-dialog[data-detail="average"] .qa-summary-modal-stat { border-left-color: #8066d8; background: linear-gradient(105deg, #f4f0ff, #fff); }
+.qa-summary-modal-stat-label { color: #526b8d; font-size: 11px; }
+.qa-summary-modal-stat-note { margin-top: 3px; color: #8293aa; font-size: 9px; }
+.qa-summary-modal-stat-value { color: #173b75; font-size: 22px; font-weight: 500 !important; white-space: nowrap; }
+.qa-summary-dialog[data-detail="green"] .qa-summary-modal-stat-value { color: #16834f; }
+.qa-summary-dialog[data-detail="amber"] .qa-summary-modal-stat-value { color: #a96a13; }
+.qa-summary-dialog[data-detail="red"] .qa-summary-modal-stat-value { color: #c63c3c; }
+.qa-summary-detail-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+.qa-summary-detail-title { color: #29486f; font-size: 12px; font-weight: 500 !important; }
+.qa-summary-detail-caption { margin-top: 3px; color: #8192aa; font-size: 9px; }
+.qa-summary-detail-count {
+    flex: 0 0 auto;
+    padding: 5px 9px;
+    border: 1px solid #dce7f7;
+    border-radius: 999px;
+    background: #f4f8ff;
+    color: #55739b;
+    font-size: 9px;
+    white-space: nowrap;
+}
+.qa-summary-detail-table-wrap {
+    overflow: auto;
+    max-height: 48vh;
+    border: 1px solid #dce7f7;
+    border-radius: 10px;
+    background: #fff;
+}
+.qa-summary-detail-table { width: 100%; min-width: 850px; border-collapse: collapse; }
+.qa-summary-detail-table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 10px 11px;
+    border-bottom: 1px solid #dce7f7;
+    background: #eef4ff;
+    color: #55739b;
+    font-size: 8px;
+    font-weight: 500 !important;
+    letter-spacing: .045em;
+    text-align: left;
+    text-transform: uppercase;
+}
+.qa-summary-detail-table td {
+    padding: 10px 11px;
+    border-bottom: 1px solid #edf2f8;
+    color: #405572;
+    font-size: 10px;
+    vertical-align: middle;
+}
+.qa-summary-detail-table tbody tr:nth-child(even) { background: #f8fbff; }
+.qa-summary-detail-table tbody tr:hover { background: #edf4ff; }
+.qa-summary-audit-row[hidden] { display: none !important; }
+.qa-summary-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 7px;
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: #526783;
+    font-size: 9px;
+    white-space: nowrap;
+}
+.qa-summary-status-green { background: #edf9f2; color: #16834f; }
+.qa-summary-status-amber { background: #fff8eb; color: #a96a13; }
+.qa-summary-status-red { background: #fff1f1; color: #c63c3c; }
+.qa-summary-result-link { color: #2458c6; font-size: 9px; text-decoration: none; white-space: nowrap; }
+.qa-summary-result-link:hover { text-decoration: underline; }
+.qa-summary-empty { padding: 24px !important; color: #8293aa !important; text-align: center; }
+.qa-summary-detail-panel[hidden] { display: none !important; }
+body.qa-summary-modal-open { overflow: hidden; }
+
+@media (max-width: 700px) {
+    .qa-summary-modal { padding: 10px; }
+    .qa-summary-dialog { max-height: 90vh; }
+    .qa-summary-modal-header { padding: 14px; }
+    .qa-summary-modal-body { padding: 12px; }
+    .qa-summary-detail-table-wrap { max-height: 58vh; }
+    .qa-reports-page .qa-summary-trigger { min-height: 100px !important; }
+    .qa-reports-page .qa-summary-action { font-size: 8px !important; }
+}
+
 </style>
 
 
@@ -3791,237 +4024,170 @@
 
     <div class="qa-summary-grid">
 
+    <button type="button" class="qa-summary-card qa-summary-trigger"
+            data-qa-summary="all" data-count="{{ (int) $totalAudits }}"
+            aria-haspopup="dialog" aria-controls="qa-summary-detail-modal">
+        <span class="qa-summary-label">Total Audits</span>
+        <span class="qa-summary-value">{{ $totalAudits }}</span>
+        <span class="qa-summary-meta"><span>All audits in period</span></span>
+    </button>
 
+    <button type="button" class="qa-summary-card qa-summary-green qa-summary-trigger"
+            data-qa-summary="green" data-count="{{ (int) $greenAudits }}"
+            aria-haspopup="dialog" aria-controls="qa-summary-detail-modal">
+        <span class="qa-summary-label">Green</span>
+        <span class="qa-summary-value">{{ $greenAudits }}</span>
+        <span class="qa-summary-meta"><span>AQS = 100%</span></span>
+    </button>
 
-        <div class="qa-summary-card">
+    <button type="button" class="qa-summary-card qa-summary-amber qa-summary-trigger"
+            data-qa-summary="amber" data-count="{{ (int) $amberAudits }}"
+            aria-haspopup="dialog" aria-controls="qa-summary-detail-modal">
+        <span class="qa-summary-label">Amber</span>
+        <span class="qa-summary-value">{{ $amberAudits }}</span>
+        <span class="qa-summary-meta"><span>AQS 88–99%</span></span>
+    </button>
 
+    <button type="button" class="qa-summary-card qa-summary-red qa-summary-trigger"
+            data-qa-summary="red" data-count="{{ (int) $redAudits }}"
+            aria-haspopup="dialog" aria-controls="qa-summary-detail-modal">
+        <span class="qa-summary-label">Red</span>
+        <span class="qa-summary-value">{{ $redAudits }}</span>
+        <span class="qa-summary-meta"><span>AQS below 88%</span></span>
+    </button>
 
+    <button type="button" class="qa-summary-card qa-summary-trigger"
+            data-qa-summary="average"
+            data-average="{{ $overallAverageAqs !== null ? $overallAverageAqs . '%' : '—' }}"
+            aria-haspopup="dialog" aria-controls="qa-summary-detail-modal">
+        <span class="qa-summary-label">Average AQS</span>
+        <span class="qa-summary-value">{{ $overallAverageAqs !== null ? $overallAverageAqs . '%' : '—' }}</span>
+        <span class="qa-summary-meta"><span>Across all audits</span></span>
+    </button>
 
-            <div class="qa-summary-label">
+</div>
 
+{{-- KPI DETAIL MODAL — follows the clickable-card interaction used on the QA dashboard. --}}
+<div class="qa-summary-modal" id="qa-summary-detail-modal" aria-hidden="true">
+    <div class="qa-summary-backdrop" data-qa-summary-close></div>
 
-
-                Total Audits
-
-
-
+    <section class="qa-summary-dialog" data-detail="all" role="dialog" aria-modal="true"
+             aria-labelledby="qa-summary-modal-title" tabindex="-1">
+        <div class="qa-summary-modal-header">
+            <div>
+                <div class="qa-summary-modal-eyebrow">QA Reports · Selected reporting period</div>
+                <h2 class="qa-summary-modal-title" id="qa-summary-modal-title">Total Audits</h2>
             </div>
-
-
-
-            <div class="qa-summary-value">
-
-
-
-                {{ $totalAudits }}
-
-
-
-            </div>
-
-
-
-            <div class="qa-summary-meta">
-
-
-
-                All audits in period
-
-
-
-            </div>
-
-
-
+            <button type="button" class="qa-summary-modal-close" data-qa-summary-close aria-label="Close details">×</button>
         </div>
 
-
-
-        <div class="qa-summary-card qa-summary-green">
-
-
-
-            <div class="qa-summary-label">
-
-
-
-                Green
-
-
-
+        <div class="qa-summary-modal-body">
+            <div class="qa-summary-modal-stat">
+                <div>
+                    <div class="qa-summary-modal-stat-label" id="qa-summary-modal-stat-label">Audits in selected period</div>
+                    <div class="qa-summary-modal-stat-note" id="qa-summary-modal-stat-note">Individual audit records matching the selected report filters.</div>
+                </div>
+                <div class="qa-summary-modal-stat-value" id="qa-summary-modal-stat-value">{{ $totalAudits }}</div>
             </div>
 
+            <div class="qa-summary-detail-panel" id="qa-summary-audit-panel">
+                <div class="qa-summary-detail-heading">
+                    <div>
+                        <div class="qa-summary-detail-title" id="qa-summary-table-title">Individual Audit Records</div>
+                        <div class="qa-summary-detail-caption">Select “View Result” to open the complete QA audit.</div>
+                    </div>
+                    <span class="qa-summary-detail-count" id="qa-summary-visible-count">{{ (int) $totalAudits }} records</span>
+                </div>
 
-
-            <div class="qa-summary-value">
-
-
-
-                {{ $greenAudits }}
-
-
-
+                <div class="qa-summary-detail-table-wrap">
+                    <table class="qa-summary-detail-table">
+                        <thead>
+                            <tr>
+                                <th>Counsellor</th>
+                                <th>Team</th>
+                                <th>Audit Date</th>
+                                <th>Audit Type</th>
+                                <th>QA</th>
+                                <th>AQS</th>
+                                <th>Status</th>
+                                <th>Result</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse($reports as $report)
+                                @foreach($report['audits'] as $audit)
+                                    <tr class="qa-summary-audit-row" data-qa-audit-status="{{ strtolower((string) $audit->qa_status) }}">
+                                        <td>{{ $report['counsellor_name'] }}</td>
+                                        <td>{{ $report['team_name'] }}</td>
+                                        <td>
+                                            {{ $audit->audited_at
+                                                ? \Carbon\Carbon::parse($audit->audited_at)->format('d M Y, h:i A')
+                                                : '—' }}
+                                        </td>
+                                        <td>{{ ucfirst(str_replace('_', ' ', (string) $audit->audit_type)) }}</td>
+                                        <td>{{ $audit->qa_name ?? '—' }}</td>
+                                        <td>{{ $audit->aqs_percentage !== null ? $audit->aqs_percentage . '%' : '—' }}</td>
+                                        <td>
+                                            <span class="qa-summary-status qa-summary-status-{{ strtolower((string) $audit->qa_status) }}">
+                                                {{ ucfirst((string) $audit->qa_status) }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <a href="{{ route('qa.audit.result', $audit->id) }}" class="qa-summary-result-link">View Result</a>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            @empty
+                                <tr><td colspan="8" class="qa-summary-empty">No audit records are available for these filters.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
             </div>
 
+            <div class="qa-summary-detail-panel" id="qa-summary-average-panel" hidden>
+                <div class="qa-summary-detail-heading">
+                    <div>
+                        <div class="qa-summary-detail-title">Counsellor-wise AQS Breakdown</div>
+                        <div class="qa-summary-detail-caption">Average AQS and audit volume for each counsellor in the selected reporting period.</div>
+                    </div>
+                    <span class="qa-summary-detail-count">{{ $reports->count() }} counsellors</span>
+                </div>
 
-
-            <div class="qa-summary-meta">
-
-
-
-                AQS = 100%
-
-
-
+                <div class="qa-summary-detail-table-wrap">
+                    <table class="qa-summary-detail-table">
+                        <thead>
+                            <tr>
+                                <th>Counsellor</th>
+                                <th>Team</th>
+                                <th>Total Audits</th>
+                                <th>Green</th>
+                                <th>Amber</th>
+                                <th>Red</th>
+                                <th>Average AQS</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse($reports as $report)
+                                <tr>
+                                    <td>{{ $report['counsellor_name'] }}</td>
+                                    <td>{{ $report['team_name'] }}</td>
+                                    <td>{{ $report['total_audits'] }}</td>
+                                    <td>{{ $report['green_count'] }}</td>
+                                    <td>{{ $report['amber_count'] }}</td>
+                                    <td>{{ $report['red_count'] }}</td>
+                                    <td>{{ $report['average_aqs'] !== null ? $report['average_aqs'] . '%' : '—' }}</td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="7" class="qa-summary-empty">No counsellor AQS records are available for these filters.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
             </div>
-
-
-
         </div>
-
-
-
-        <div class="qa-summary-card qa-summary-amber">
-
-
-
-            <div class="qa-summary-label">
-
-
-
-                Amber
-
-
-
-            </div>
-
-
-
-            <div class="qa-summary-value">
-
-
-
-                {{ $amberAudits }}
-
-
-
-            </div>
-
-
-
-            <div class="qa-summary-meta">
-
-
-
-                AQS 88–99%
-
-
-
-            </div>
-
-
-
-        </div>
-
-
-
-        <div class="qa-summary-card qa-summary-red">
-
-
-
-            <div class="qa-summary-label">
-
-
-
-                Red
-
-
-
-            </div>
-
-
-
-            <div class="qa-summary-value">
-
-
-
-                {{ $redAudits }}
-
-
-
-            </div>
-
-
-
-            <div class="qa-summary-meta">
-
-
-
-                AQS below 88%
-
-
-
-            </div>
-
-
-
-        </div>
-
-
-
-        <div class="qa-summary-card">
-
-
-
-            <div class="qa-summary-label">
-
-
-
-                Average AQS
-
-
-
-            </div>
-
-
-
-            <div class="qa-summary-value">
-
-
-
-                {{ $overallAverageAqs !== null
-
-
-
-                    ? $overallAverageAqs . '%'
-
-
-
-                    : '—' }}
-
-
-
-            </div>
-
-
-
-            <div class="qa-summary-meta">
-
-
-
-                Across all audits
-
-
-
-            </div>
-
-
-
-        </div>
-
-
-
-    </div>
+    </section>
+</div>
 
 
 
@@ -5479,6 +5645,103 @@ document.addEventListener('DOMContentLoaded', function () {
 
 </script>
 
+
+
+
+
+<script>
+/* ---------------------------------------------------------
+   QA REPORT SUMMARY KPI DETAILS
+   Cards open one detail dialog. Status cards filter the audit
+   records; Average AQS displays the counsellor-wise breakdown.
+   --------------------------------------------------------- */
+document.addEventListener('DOMContentLoaded', function () {
+    const modal = document.getElementById('qa-summary-detail-modal');
+    if (!modal) return;
+
+    const triggers = document.querySelectorAll('[data-qa-summary]');
+    const dialog = modal.querySelector('.qa-summary-dialog');
+    const title = document.getElementById('qa-summary-modal-title');
+    const statLabel = document.getElementById('qa-summary-modal-stat-label');
+    const statNote = document.getElementById('qa-summary-modal-stat-note');
+    const statValue = document.getElementById('qa-summary-modal-stat-value');
+    const visibleCount = document.getElementById('qa-summary-visible-count');
+    const auditPanel = document.getElementById('qa-summary-audit-panel');
+    const averagePanel = document.getElementById('qa-summary-average-panel');
+    const auditRows = Array.from(modal.querySelectorAll('[data-qa-audit-status]'));
+    const closeButtons = modal.querySelectorAll('[data-qa-summary-close]');
+    const closeButton = modal.querySelector('.qa-summary-modal-close');
+
+    const labels = {
+        all: 'Total Audits',
+        green: 'Green Audits',
+        amber: 'Amber Audits',
+        red: 'Red Audits',
+        average: 'Average AQS'
+    };
+
+    let previousTrigger = null;
+
+    function openDetails(key, trigger) {
+        const isAverage = key === 'average';
+        title.textContent = labels[key] || 'QA Report Details';
+        dialog.dataset.detail = key;
+        previousTrigger = trigger;
+
+        auditPanel.hidden = isAverage;
+        averagePanel.hidden = !isAverage;
+
+        if (isAverage) {
+            statLabel.textContent = 'Overall Average AQS';
+            statNote.textContent = 'Counsellor-wise average scores for the selected report filters.';
+            statValue.textContent = trigger.dataset.average || '—';
+        } else {
+            let count = 0;
+            auditRows.forEach(function (row) {
+                const matches = key === 'all' || row.dataset.qaAuditStatus === key;
+                row.hidden = !matches;
+                if (matches) count += 1;
+            });
+
+            statLabel.textContent = key === 'all' ? 'Audits in selected period' : labels[key] + ' in selected period';
+            statNote.textContent = 'Individual audit records matching the selected report filters.';
+            statValue.textContent = String(count);
+            visibleCount.textContent = count + (count === 1 ? ' record' : ' records');
+        }
+
+        modal.classList.add('is-open');
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('qa-summary-modal-open');
+        if (closeButton) closeButton.focus();
+    }
+
+    function closeDetails() {
+        modal.classList.remove('is-open');
+        modal.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('qa-summary-modal-open');
+        if (previousTrigger) {
+            previousTrigger.focus();
+            previousTrigger = null;
+        }
+    }
+
+    triggers.forEach(function (trigger) {
+        trigger.addEventListener('click', function () {
+            openDetails(trigger.dataset.qaSummary, trigger);
+        });
+    });
+
+    closeButtons.forEach(function (button) {
+        button.addEventListener('click', closeDetails);
+    });
+
+    document.addEventListener('keydown', function (event) {
+        if (modal.classList.contains('is-open') && event.key === 'Escape') {
+            closeDetails();
+        }
+    });
+});
+</script>
 
 
 @endsection
