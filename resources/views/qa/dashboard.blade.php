@@ -1,19 +1,13 @@
 @extends('layouts.app')
 
-
-
 @section('title', 'QA Dashboard')
 
-
-
 @section('content')
-
-
 
 <style>
 /* ================================================================
    QA DASHBOARD — SUPER ADMIN / MIS VISUAL THEME
-   UI-only styling. Existing Blade data, routes and JavaScript remain.
+   Existing dashboard styling retained; KPI cards are now clickable.
    ================================================================ */
 .qa-dashboard {
     --qa-navy: #172b4d;
@@ -73,9 +67,8 @@
     height: 245px;
     border: 1px solid rgba(255, 255, 255, .13);
     border-radius: 50%;
-    box-shadow:
-        0 0 0 23px rgba(255, 255, 255, .035),
-        0 0 0 48px rgba(255, 255, 255, .022);
+    box-shadow: 0 0 0 23px rgba(255, 255, 255, .035),
+                0 0 0 48px rgba(255, 255, 255, .022);
     pointer-events: none;
 }
 
@@ -176,9 +169,7 @@
     gap: 12px;
 }
 
-.qa-filter-field {
-    min-width: 0;
-}
+.qa-filter-field { min-width: 0; }
 
 .qa-filter-label {
     display: block;
@@ -210,9 +201,7 @@
 }
 
 .qa-filter-select:hover,
-.qa-filter-input:hover {
-    border-color: #a9c2eb;
-}
+.qa-filter-input:hover { border-color: #a9c2eb; }
 
 .qa-filter-select:focus,
 .qa-filter-input:focus {
@@ -263,9 +252,7 @@
     color: #536985;
 }
 
-.qa-filter-reset:hover {
-    background: #f4f8ff;
-}
+.qa-filter-reset:hover { background: #f4f8ff; }
 
 .qa-custom-dates {
     display: none;
@@ -277,9 +264,7 @@
     border-top: 1px solid #e4edf9;
 }
 
-.qa-custom-dates.is-visible {
-    display: grid;
-}
+.qa-custom-dates.is-visible { display: grid; }
 
 /* KPI cards — same soft blue treatment as the main dashboards. */
 .qa-kpis {
@@ -312,7 +297,6 @@
     background: linear-gradient(90deg, #64748b 0%, #94a3b8 72%, #cbd5e1 100%);
 }
 
-/* Distinct, coordinated accent colours for the four KPI cards. */
 .qa-kpi-card--today::before {
     background: linear-gradient(90deg, #2563eb 0%, #60a5fa 72%, #bfdbfe 100%);
 }
@@ -332,6 +316,22 @@
 .qa-kpi-card:hover {
     transform: translateY(-2px);
     box-shadow: 0 8px 18px rgba(37, 99, 235, .075);
+}
+
+/* Button reset keeps clickable KPI cards visually identical. */
+.qa-kpi-trigger {
+    display: block;
+    width: 100%;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+}
+
+.qa-kpi-trigger:focus-visible {
+    outline: 3px solid rgba(49, 94, 251, .30);
+    outline-offset: 3px;
 }
 
 .qa-kpi-label {
@@ -358,6 +358,194 @@
     font-size: 9px;
     font-weight: 400;
 }
+
+/* KPI detail modal. */
+.qa-detail-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 2500;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+}
+
+.qa-detail-modal.is-open { display: flex; }
+
+.qa-detail-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 31, 55, .48);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+}
+
+.qa-detail-dialog {
+    position: relative;
+    z-index: 1;
+    width: min(760px, 100%);
+    max-height: 82vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid #dce7f7;
+    border-radius: 15px;
+    background: #fff;
+    box-shadow: 0 20px 60px rgba(16, 38, 72, .22);
+    animation: qaDetailAppear .18s ease-out;
+}
+
+@keyframes qaDetailAppear {
+    from { opacity: 0; transform: translateY(9px) scale(.99); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.qa-detail-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    padding: 17px 20px;
+    border-bottom: 1px solid #e3ebf7;
+    background: linear-gradient(110deg, #edf4ff 0%, #fff 100%);
+}
+
+.qa-detail-eyebrow {
+    margin-bottom: 4px;
+    color: #7185a5;
+    font-size: 8px;
+    font-weight: 500;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+}
+
+.qa-detail-heading {
+    margin: 0;
+    color: #172b49;
+    font-size: 16px;
+    font-weight: 500;
+}
+
+.qa-detail-close {
+    display: grid;
+    place-items: center;
+    width: 31px;
+    height: 31px;
+    flex: 0 0 31px;
+    border: 1px solid #dce6f3;
+    border-radius: 8px;
+    background: #fff;
+    color: #536985;
+    font-size: 19px;
+    font-weight: 400;
+    line-height: 1;
+    cursor: pointer;
+    transition: background .15s ease;
+}
+
+.qa-detail-close:hover { background: #edf4ff; }
+
+.qa-detail-body {
+    overflow-y: auto;
+    padding: 19px 20px 21px;
+}
+
+.qa-detail-panel[hidden] { display: none !important; }
+
+.qa-detail-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 15px;
+    padding: 14px 16px;
+    border: 1px solid #dce7f7;
+    border-radius: 10px;
+    background: linear-gradient(110deg, #f1f6ff, #fff);
+}
+
+.qa-detail-summary-label {
+    color: #617895;
+    font-size: 10px;
+    font-weight: 400;
+}
+
+.qa-detail-summary-value {
+    color: #173b75;
+    font-size: 23px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+.qa-detail-description {
+    margin: 0 0 15px;
+    color: #7185a5;
+    font-size: 10px;
+    font-weight: 400;
+    line-height: 1.65;
+}
+
+.qa-detail-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #e1e9f4;
+    border-radius: 9px;
+}
+
+.qa-detail-table {
+    width: 100%;
+    min-width: 520px;
+    border-collapse: collapse;
+    font-size: 10px;
+}
+
+.qa-detail-table th {
+    padding: 11px 12px;
+    background: #f1f6ff;
+    color: #647d9e;
+    font-size: 8px;
+    font-weight: 500;
+    letter-spacing: .06em;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.qa-detail-table td {
+    padding: 11px 12px;
+    border-top: 1px solid #edf2f8;
+    color: #405572;
+    font-weight: 400;
+    vertical-align: middle;
+}
+
+.qa-detail-table tbody tr:nth-child(even) { background: #f9fbff; }
+.qa-detail-table td strong { color: #203754; font-weight: 500; }
+
+.qa-detail-empty {
+    padding: 22px 12px !important;
+    color: #8193ad !important;
+    text-align: center;
+}
+
+.qa-detail-history-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 34px;
+    margin-top: 14px;
+    padding: 0 13px;
+    border: 1px solid #c9dcff;
+    border-radius: 8px;
+    background: #eff5ff;
+    color: #2458c6;
+    font-size: 10px;
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.qa-detail-history-link:hover { background: #e4efff; }
+body.qa-detail-modal-open { overflow: hidden; }
 
 /* Audit tracking card and table. */
 .qa-main-card {
@@ -394,11 +582,7 @@
     font-weight: 400;
 }
 
-.qa-table-wrap {
-    width: 100%;
-    overflow-x: auto;
-    background: #fff;
-}
+.qa-table-wrap { width: 100%; overflow-x: auto; background: #fff; }
 
 .qa-table {
     width: 100%;
@@ -431,28 +615,13 @@
     vertical-align: middle;
 }
 
-.qa-table tbody tr {
-    background: #fff;
-    transition: background .15s ease;
-}
-
-.qa-table tbody tr:nth-child(even) {
-    background: #f9fbff;
-}
-
-.qa-table tbody tr:hover {
-    background: #eef4ff;
-}
-
-.qa-table tbody tr:last-child td {
-    border-bottom: 0;
-}
+.qa-table tbody tr { background: #fff; transition: background .15s ease; }
+.qa-table tbody tr:nth-child(even) { background: #f9fbff; }
+.qa-table tbody tr:hover { background: #eef4ff; }
+.qa-table tbody tr:last-child td { border-bottom: 0; }
 
 .qa-table td strong,
-.qa-table td b {
-    color: #203754;
-    font-weight: 500;
-}
+.qa-table td b { color: #203754; font-weight: 500; }
 
 /* Status indicators keep their semantic green / amber / red meaning. */
 .qa-status {
@@ -469,29 +638,10 @@
     white-space: nowrap;
 }
 
-.qa-status-pending {
-    border-color: #e2eaf4;
-    background: #f1f5fa;
-    color: #667b96;
-}
-
-.qa-status-green {
-    border-color: #d0efdf;
-    background: #e9f8f0;
-    color: #16734d;
-}
-
-.qa-status-amber {
-    border-color: #f6e5be;
-    background: #fff6e5;
-    color: #9b6815;
-}
-
-.qa-status-red {
-    border-color: #f3d6d6;
-    background: #fff0f0;
-    color: #b53b3b;
-}
+.qa-status-pending { border-color: #e2eaf4; background: #f1f5fa; color: #667b96; }
+.qa-status-green { border-color: #d0efdf; background: #e9f8f0; color: #16734d; }
+.qa-status-amber { border-color: #f6e5be; background: #fff6e5; color: #9b6815; }
+.qa-status-red { border-color: #f3d6d6; background: #fff0f0; color: #b53b3b; }
 
 /* Audit action links — coordinated blue and green controls. */
 .qa-table td a {
@@ -510,9 +660,7 @@
     color: #18734c !important;
 }
 
-.qa-table td a[href*="/result"]:hover {
-    background: #e5f6ec !important;
-}
+.qa-table td a[href*="/result"]:hover { background: #e5f6ec !important; }
 
 .qa-table td a[href*="/create"] {
     border-color: #c9dcff !important;
@@ -520,15 +668,10 @@
     color: #2458c6 !important;
 }
 
-.qa-table td a[href*="/create"]:hover {
-    background: #e4efff !important;
-}
+.qa-table td a[href*="/create"]:hover { background: #e4efff !important; }
 
 /* Empty state. */
-.qa-empty {
-    padding: 34px 18px;
-    text-align: center;
-}
+.qa-empty { padding: 34px 18px; text-align: center; }
 
 .qa-empty-icon {
     display: grid;
@@ -544,11 +687,7 @@
     font-weight: 500;
 }
 
-.qa-empty-title {
-    color: #263d5c;
-    font-size: 12px;
-    font-weight: 500;
-}
+.qa-empty-title { color: #263d5c; font-size: 12px; font-weight: 500; }
 
 .qa-empty-text {
     max-width: 440px;
@@ -576,18 +715,8 @@
     box-shadow: 0 4px 13px rgba(37, 99, 235, .04);
 }
 
-.qa-info-title {
-    margin: 0;
-    color: #1d3556;
-    font-size: 13px;
-    font-weight: 500;
-}
-
-.qa-info-list {
-    display: grid;
-    gap: 9px;
-    margin-top: 13px;
-}
+.qa-info-title { margin: 0; color: #1d3556; font-size: 13px; font-weight: 500; }
+.qa-info-list { display: grid; gap: 9px; margin-top: 13px; }
 
 .qa-info-row {
     display: flex;
@@ -598,44 +727,176 @@
     border-bottom: 1px solid #eaf0f8;
 }
 
-.qa-info-row:last-child {
-    padding-bottom: 0;
-    border-bottom: 0;
-}
-
-.qa-info-label {
-    color: #7185a5;
-    font-size: 10px;
-    font-weight: 400;
-}
-
-.qa-info-value {
-    color: #203754;
-    font-size: 10px;
-    font-weight: 500;
-    text-align: right;
-}
+.qa-info-row:last-child { padding-bottom: 0; border-bottom: 0; }
+.qa-info-label { color: #7185a5; font-size: 10px; font-weight: 400; }
+.qa-info-value { color: #203754; font-size: 10px; font-weight: 500; text-align: right; }
 
 /* Keep all typography calm and consistent, including inline markup. */
 .qa-dashboard strong,
-.qa-dashboard b {
-    font-weight: 500 !important;
+.qa-dashboard b { font-weight: 500 !important; }
+
+
+
+/* ================================================================
+   COLOUR ACCENTS — KPI CARDS AND THEIR DETAIL WINDOWS
+   Light, restrained colours coordinated with the dashboard banner.
+   ================================================================ */
+.qa-kpi-trigger {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 15px 17px 13px;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    color: inherit;
+}
+
+.qa-kpi-card--today { background: linear-gradient(135deg, #edf5ff 0%, #fff 82%); }
+.qa-kpi-card--weekly { background: linear-gradient(135deg, #f5f0ff 0%, #fff 82%); }
+.qa-kpi-card--passed { background: linear-gradient(135deg, #ecfbf4 0%, #fff 82%); }
+.qa-kpi-card--aqs { background: linear-gradient(135deg, #fff8e9 0%, #fff 82%); }
+
+.qa-kpi-card--today:hover { border-color: #b8d4ff; }
+.qa-kpi-card--weekly:hover { border-color: #d4c1ff; }
+.qa-kpi-card--passed:hover { border-color: #b9e8d0; }
+.qa-kpi-card--aqs:hover { border-color: #f3d69b; }
+
+
+.qa-kpi-note {
+    display: block;
+}
+
+
+.qa-kpi-trigger:focus-visible {
+    outline: 3px solid rgba(49, 94, 251, .30);
+    outline-offset: 3px;
+}
+
+.qa-detail-dialog { width: min(820px, 100%); }
+.qa-detail-dialog[data-detail="today"] .qa-detail-header { background: linear-gradient(110deg, #eaf3ff 0%, #fff 90%); }
+.qa-detail-dialog[data-detail="weekly"] .qa-detail-header { background: linear-gradient(110deg, #f2ebff 0%, #fff 90%); }
+.qa-detail-dialog[data-detail="passed"] .qa-detail-header { background: linear-gradient(110deg, #e9f9f1 0%, #fff 90%); }
+.qa-detail-dialog[data-detail="average"] .qa-detail-header { background: linear-gradient(110deg, #fff5df 0%, #fff 90%); }
+
+.qa-detail-dialog[data-detail="today"] .qa-detail-eyebrow { color: #3572ca; }
+.qa-detail-dialog[data-detail="weekly"] .qa-detail-eyebrow { color: #7951bd; }
+.qa-detail-dialog[data-detail="passed"] .qa-detail-eyebrow { color: #16825a; }
+.qa-detail-dialog[data-detail="average"] .qa-detail-eyebrow { color: #a66a0d; }
+
+.qa-detail-summary {
+    border-left: 4px solid #3978ed;
+    background: linear-gradient(105deg, #edf5ff 0%, #fff 100%);
+}
+.qa-detail-panel--weekly .qa-detail-summary { border-left-color: #8b5cf6; background: linear-gradient(105deg, #f4efff 0%, #fff 100%); }
+.qa-detail-panel--passed .qa-detail-summary { border-left-color: #10a36f; background: linear-gradient(105deg, #ebfaf2 0%, #fff 100%); }
+.qa-detail-panel--average .qa-detail-summary { border-left-color: #e09a20; background: linear-gradient(105deg, #fff7e7 0%, #fff 100%); }
+
+.qa-detail-summary-kicker {
+    margin-bottom: 3px;
+    color: #4773b8;
+    font-size: 8px;
+    font-weight: 500;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+.qa-detail-panel--weekly .qa-detail-summary-kicker { color: #7951bd; }
+.qa-detail-panel--passed .qa-detail-summary-kicker { color: #16825a; }
+.qa-detail-panel--average .qa-detail-summary-kicker { color: #a66a0d; }
+
+.qa-detail-insight {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin: 15px 0 2px;
+    padding: 14px;
+    border: 1px solid #dce9fb;
+    border-radius: 10px;
+    background: #f6f9ff;
+}
+
+.qa-detail-insight-icon {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+    border-radius: 9px;
+    background: #e1edff;
+    color: #2563eb;
+    font-size: 15px;
+}
+
+.qa-detail-insight-title {
+    margin: 0 0 4px;
+    color: #203754;
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.qa-detail-insight .qa-detail-description { margin: 0; }
+
+.qa-detail-section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 4px 0 12px;
+}
+
+.qa-detail-section-title {
+    color: #203754;
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.qa-detail-section-note {
+    margin-top: 3px;
+    color: #8193ad;
+    font-size: 9px;
+    font-weight: 400;
+}
+
+.qa-detail-count-pill {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    padding: 0 9px;
+    border: 1px solid #d9e7fb;
+    border-radius: 999px;
+    background: #eef5ff;
+    color: #3569b2;
+    font-size: 9px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+.qa-detail-count-pill--green { border-color: #ccebd9; background: #edfaf3; color: #16825a; }
+.qa-detail-count-pill--amber { border-color: #f1dfb8; background: #fff8e9; color: #a66a0d; }
+
+.qa-detail-history-link {
+    gap: 9px;
+    border-color: #bfd6fb;
+    background: linear-gradient(110deg, #eaf3ff, #f6f9ff);
+    color: #2458c6;
+}
+
+.qa-detail-history-link:hover { border-color: #9fc1f5; background: #e4efff; }
+
+@media (max-width: 650px) {
+    .qa-kpi-note { align-items: flex-start; flex-wrap: wrap; }
+    .qa-detail-section-heading { align-items: flex-start; }
+    .qa-detail-count-pill { flex: 0 0 auto; }
 }
 
 @media (max-width: 1050px) {
-    .qa-filter-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .qa-kpis {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+    .qa-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .qa-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 650px) {
-    .qa-dashboard {
-        padding: 7px 5px 24px;
-    }
+    .qa-dashboard { padding: 7px 5px 24px; }
 
     .qa-dashboard-header {
         align-items: flex-start;
@@ -644,2078 +905,1011 @@
         padding: 18px;
     }
 
-    .qa-dashboard-header > div:last-child {
-        width: 100%;
-        justify-content: flex-start;
-    }
-
-    .qa-filter-grid,
-    .qa-kpis,
-    .qa-bottom-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .qa-filter-card {
-        padding: 13px;
-    }
-
-    .qa-custom-dates {
-        grid-column: span 1;
-        grid-template-columns: 1fr;
-    }
-
-    .qa-filter-actions {
-        align-items: stretch;
-    }
-
-    .qa-filter-button,
-    .qa-filter-reset {
-        flex: 1;
-    }
-
-    .qa-kpi-card {
-        min-height: 96px;
-    }
-
-    .qa-card-header {
-        align-items: flex-start;
-        padding: 13px 14px;
-    }
-
-    .qa-table {
-        min-width: 720px;
-    }
+    .qa-dashboard-header > div:last-child { width: 100%; justify-content: flex-start; }
+    .qa-filter-grid, .qa-kpis, .qa-bottom-grid { grid-template-columns: 1fr; }
+    .qa-filter-card { padding: 13px; }
+    .qa-custom-dates { grid-column: span 1; grid-template-columns: 1fr; }
+    .qa-filter-actions { align-items: stretch; }
+    .qa-filter-button, .qa-filter-reset { flex: 1; }
+    .qa-kpi-card { min-height: 96px; }
+    .qa-card-header { align-items: flex-start; padding: 13px 14px; }
+    .qa-table { min-width: 720px; }
+    .qa-detail-modal { padding: 10px; }
+    .qa-detail-dialog { max-height: 88vh; }
+    .qa-detail-header { padding: 14px; }
+    .qa-detail-body { padding: 14px; }
 }
 </style>
 
-
-
 <div class="qa-dashboard">
 
-
-
     {{-- =========================================================
-
          HEADER
-
     ========================================================== --}}
-
-
 
     <div class="qa-dashboard-header">
 
-
-
         <div>
-
-            <h1 class="qa-title">
-
-                QA Dashboard
-
-            </h1>
-
-
+            <h1 class="qa-title">QA Dashboard</h1>
 
             <p class="qa-subtitle">
-
                 Monitor counsellor audits, quality scores and weekly audit coverage.
-
             </p>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+
+            @include('application-rules.partials.shortcut', ['appearance' => 'dark'])
+
+            <a
+                href="{{ route('qa.audit.history') }}"
+                style="display:inline-flex; align-items:center; justify-content:center; min-height:38px; padding:0 13px; border:1px solid #dbe3ec; border-radius:9px; background:#ffffff; color:#334155; font-size:10px; font-weight:500; text-decoration:none; white-space:nowrap;"
+            >
+                📋 Audit History
+            </a>
+
+            <div class="qa-role-badge">
+                <span class="qa-role-dot"></span>
+                QA
+            </div>
 
         </div>
 
-
-
-        <div
-
-    style="
-
-        display:flex;
-
-        align-items:center;
-
-        gap:8px;
-
-        flex-wrap:wrap;
-
-    "
-
->
-
-
-
-    @include('application-rules.partials.shortcut', ['appearance' => 'dark'])
-
-    <a
-
-        href="{{ route('qa.audit.history') }}"
-
-        style="
-
-            display:inline-flex;
-
-            align-items:center;
-
-            justify-content:center;
-
-            min-height:38px;
-
-            padding:0 13px;
-
-            border:1px solid #dbe3ec;
-
-            border-radius:9px;
-
-            background:#ffffff;
-
-            color:#334155;
-
-            font-size:10px;
-
-            font-weight:750;
-
-            text-decoration:none;
-
-            white-space:nowrap;
-
-        "
-
-    >
-
-        📋 Audit History
-
-    </a>
-
-
-
-    <div class="qa-role-badge">
-
-        <span class="qa-role-dot"></span>
-
-        QA
-
     </div>
-
-
-
-</div>
-
-
-
-    </div>
-
-
 
     {{-- =========================================================
-
          QA FILTERS
-
     ========================================================== --}}
-
-
 
     <section class="qa-filter-card">
 
-
-
-        <form
-
-            method="GET"
-
-            action="{{ route('qa.dashboard') }}"
-
-        >
-
-
+        <form method="GET" action="{{ route('qa.dashboard') }}">
 
             <div class="qa-filter-grid">
 
-
-
                 {{-- Academic Year --}}
-
                 <div class="qa-filter-field">
+                    <label for="qa-academic-year" class="qa-filter-label">Academic Year</label>
 
-
-
-                    <label
-
-                        for="qa-academic-year"
-
-                        class="qa-filter-label"
-
-                    >
-
-                        Academic Year
-
-                    </label>
-
-
-
-                    <select
-
-                        id="qa-academic-year"
-
-                        name="academic_year"
-
-                        class="qa-filter-select"
-
-                    >
-
+                    <select id="qa-academic-year" name="academic_year" class="qa-filter-select">
                         @foreach($academicYears as $academicYear)
-
-
-
                             <option
-
                                 value="{{ $academicYear->id }}"
-
-                                @selected(
-
-                                    (int) $selectedAcademicYearId ===
-
-                                    (int) $academicYear->id
-
-                                )
-
+                                @selected((int) $selectedAcademicYearId === (int) $academicYear->id)
                             >
-
                                 {{ $academicYear->name }}
-
                             </option>
-
-
-
                         @endforeach
-
                     </select>
-
-
-
                 </div>
-
-
 
                 {{-- Period --}}
-
                 <div class="qa-filter-field">
+                    <label for="qa-period" class="qa-filter-label">Period</label>
 
-
-
-                    <label
-
-                        for="qa-period"
-
-                        class="qa-filter-label"
-
-                    >
-
-                        Period
-
-                    </label>
-
-
-
-                    <select
-
-                        id="qa-period"
-
-                        name="period"
-
-                        class="qa-filter-select"
-
-                    >
-
-
-
-                        <option
-
-                            value="this_week"
-
-                            @selected($selectedPeriod === 'this_week')
-
-                        >
-
-                            This Week
-
-                        </option>
-
-
-
-                        <option
-
-                            value="last_7_days"
-
-                            @selected($selectedPeriod === 'last_7_days')
-
-                        >
-
-                            Last 7 Days
-
-                        </option>
-
-
-
-                        <option
-
-                            value="current_15_days"
-
-                            @selected($selectedPeriod === 'current_15_days')
-
-                        >
-
-                            Current 15 Days
-
-                        </option>
-
-
-
-                        <option
-
-                            value="custom"
-
-                            @selected($selectedPeriod === 'custom')
-
-                        >
-
-                            Custom Range
-
-                        </option>
-
-
-
+                    <select id="qa-period" name="period" class="qa-filter-select">
+                        <option value="this_week" @selected($selectedPeriod === 'this_week')>This Week</option>
+                        <option value="last_7_days" @selected($selectedPeriod === 'last_7_days')>Last 7 Days</option>
+                        <option value="current_15_days" @selected($selectedPeriod === 'current_15_days')>Current 15 Days</option>
+                        <option value="custom" @selected($selectedPeriod === 'custom')>Custom Range</option>
                     </select>
-
-
-
                 </div>
-
-
 
                 {{-- Team --}}
-
                 <div class="qa-filter-field">
+                    <label for="qa-team" class="qa-filter-label">Team</label>
 
-
-
-                    <label
-
-                        for="qa-team"
-
-                        class="qa-filter-label"
-
-                    >
-
-                        Team
-
-                    </label>
-
-
-
-                    <select
-
-                        id="qa-team"
-
-                        name="team"
-
-                        class="qa-filter-select"
-
-                    >
-
-
-
-                        <option value="">
-
-                            All Teams
-
-                        </option>
-
-
+                    <select id="qa-team" name="team" class="qa-filter-select">
+                        <option value="">All Teams</option>
 
                         @foreach($teams as $team)
-
-
-
                             <option
-
                                 value="{{ $team->id }}"
-
-                                @selected(
-
-                                    (string) $selectedTeamId ===
-
-                                    (string) $team->id
-
-                                )
-
+                                @selected((string) $selectedTeamId === (string) $team->id)
                             >
-
                                 {{ $team->name }}
-
                             </option>
-
-
-
                         @endforeach
-
-
-
                     </select>
-
-
-
                 </div>
-
-
 
                 {{-- Counsellor --}}
-
                 <div class="qa-filter-field">
+                    <label for="qa-counsellor" class="qa-filter-label">Counsellor</label>
 
-
-
-                    <label
-
-                        for="qa-counsellor"
-
-                        class="qa-filter-label"
-
-                    >
-
-                        Counsellor
-
-                    </label>
-
-
-
-                    <select
-
-                        id="qa-counsellor"
-
-                        name="counsellor"
-
-                        class="qa-filter-select"
-
-                    >
-
-
-
-                        <option value="">
-
-                            All Counsellors
-
-                        </option>
-
-
+                    <select id="qa-counsellor" name="counsellor" class="qa-filter-select">
+                        <option value="">All Counsellors</option>
 
                         @foreach($filterCounsellors as $filterCounsellor)
-
-
-
                             <option
-
                                 value="{{ $filterCounsellor->id }}"
-
                                 data-team-id="{{ $filterCounsellor->team_id }}"
-
-                                @selected(
-
-                                    (string) $selectedCounsellorId ===
-
-                                    (string) $filterCounsellor->id
-
-                                )
-
+                                @selected((string) $selectedCounsellorId === (string) $filterCounsellor->id)
                             >
-
                                 {{ $filterCounsellor->name }}
-
                             </option>
-
-
-
                         @endforeach
-
-
-
                     </select>
-
-
-
                 </div>
-
-
 
                 {{-- Audit Coverage --}}
-
                 <div class="qa-filter-field">
+                    <label for="qa-coverage" class="qa-filter-label">Audit Coverage</label>
 
-
-
-                    <label
-
-                        for="qa-coverage"
-
-                        class="qa-filter-label"
-
-                    >
-
-                        Audit Coverage
-
-                    </label>
-
-
-
-                    <select
-
-                        id="qa-coverage"
-
-                        name="coverage"
-
-                        class="qa-filter-select"
-
-                    >
-
-
-
-                        <option
-
-                            value="all"
-
-                            @selected($selectedCoverage === 'all')
-
-                        >
-
-                            All
-
-                        </option>
-
-
-
-                        <option
-
-                            value="pending"
-
-                            @selected($selectedCoverage === 'pending')
-
-                        >
-
-                            Pending
-
-                        </option>
-
-
-
-                        <option
-
-                            value="audited"
-
-                            @selected($selectedCoverage === 'audited')
-
-                        >
-
-                            Audited
-
-                        </option>
-
-
-
+                    <select id="qa-coverage" name="coverage" class="qa-filter-select">
+                        <option value="all" @selected($selectedCoverage === 'all')>All</option>
+                        <option value="pending" @selected($selectedCoverage === 'pending')>Pending</option>
+                        <option value="audited" @selected($selectedCoverage === 'audited')>Audited</option>
                     </select>
-
-
-
                 </div>
-
-
 
                 {{-- AQS Status --}}
-
                 <div class="qa-filter-field">
+                    <label for="qa-aqs-status" class="qa-filter-label">AQS Status</label>
 
-
-
-                    <label
-
-                        for="qa-aqs-status"
-
-                        class="qa-filter-label"
-
-                    >
-
-                        AQS Status
-
-                    </label>
-
-
-
-                    <select
-
-                        id="qa-aqs-status"
-
-                        name="aqs_status"
-
-                        class="qa-filter-select"
-
-                    >
-
-
-
-                        <option
-
-                            value="all"
-
-                            @selected($selectedAqsStatus === 'all')
-
-                        >
-
-                            All
-
-                        </option>
-
-
-
-                        <option
-
-                            value="green"
-
-                            @selected($selectedAqsStatus === 'green')
-
-                        >
-
-                            Green
-
-                        </option>
-
-
-
-                        <option
-
-                            value="amber"
-
-                            @selected($selectedAqsStatus === 'amber')
-
-                        >
-
-                            Amber
-
-                        </option>
-
-
-
-                        <option
-
-                            value="red"
-
-                            @selected($selectedAqsStatus === 'red')
-
-                        >
-
-                            Red
-
-                        </option>
-
-
-
+                    <select id="qa-aqs-status" name="aqs_status" class="qa-filter-select">
+                        <option value="all" @selected($selectedAqsStatus === 'all')>All</option>
+                        <option value="green" @selected($selectedAqsStatus === 'green')>Green</option>
+                        <option value="amber" @selected($selectedAqsStatus === 'amber')>Amber</option>
+                        <option value="red" @selected($selectedAqsStatus === 'red')>Red</option>
                     </select>
-
-
-
                 </div>
-
-
 
                 {{-- Audit Type --}}
-
                 <div class="qa-filter-field">
+                    <label for="qa-audit-type" class="qa-filter-label">Audit Type</label>
 
-
-
-                    <label
-
-                        for="qa-audit-type"
-
-                        class="qa-filter-label"
-
-                    >
-
-                        Audit Type
-
-                    </label>
-
-
-
-                    <select
-
-                        id="qa-audit-type"
-
-                        name="audit_type"
-
-                        class="qa-filter-select"
-
-                    >
-
-
-
-                        <option
-
-                            value="all"
-
-                            @selected($selectedAuditType === 'all')
-
-                        >
-
-                            All
-
-                        </option>
-
-
-
-                        <option
-
-                            value="regular"
-
-                            @selected($selectedAuditType === 'regular')
-
-                        >
-
-                            Regular
-
-                        </option>
-
-
-
-                        <option
-
-                            value="live"
-
-                            @selected($selectedAuditType === 'live')
-
-                        >
-
-                            Live
-
-                        </option>
-
-
-
+                    <select id="qa-audit-type" name="audit_type" class="qa-filter-select">
+                        <option value="all" @selected($selectedAuditType === 'all')>All</option>
+                        <option value="regular" @selected($selectedAuditType === 'regular')>Regular</option>
+                        <option value="live" @selected($selectedAuditType === 'live')>Live</option>
                     </select>
-
-
-
                 </div>
-
-
 
                 {{-- Actions --}}
-
                 <div class="qa-filter-actions">
+                    <button type="submit" class="qa-filter-button">Apply Filters</button>
 
-
-
-                    <button
-
-                        type="submit"
-
-                        class="qa-filter-button"
-
-                    >
-
-                        Apply Filters
-
-                    </button>
-
-
-
-                    <a
-
-                        href="{{ route('qa.dashboard') }}"
-
-                        class="qa-filter-reset"
-
-                    >
-
-                        Reset
-
-                    </a>
-
-
-
+                    <a href="{{ route('qa.dashboard') }}" class="qa-filter-reset">Reset</a>
                 </div>
-
-
 
                 {{-- Custom Date Range --}}
-
-                <div
-
-                    id="qa-custom-dates"
-
-                    class="qa-custom-dates"
-
-                >
-
-
+                <div id="qa-custom-dates" class="qa-custom-dates">
 
                     <div class="qa-filter-field">
-
-
-
-                        <label
-
-                            for="qa-start-date"
-
-                            class="qa-filter-label"
-
-                        >
-
-                            Start Date
-
-                        </label>
-
-
+                        <label for="qa-start-date" class="qa-filter-label">Start Date</label>
 
                         <input
-
                             id="qa-start-date"
-
                             type="date"
-
                             name="start_date"
-
                             class="qa-filter-input"
-
                             value="{{ request('start_date') }}"
-
                         >
-
-
-
                     </div>
-
-
 
                     <div class="qa-filter-field">
-
-
-
-                        <label
-
-                            for="qa-end-date"
-
-                            class="qa-filter-label"
-
-                        >
-
-                            End Date
-
-                        </label>
-
-
+                        <label for="qa-end-date" class="qa-filter-label">End Date</label>
 
                         <input
-
                             id="qa-end-date"
-
                             type="date"
-
                             name="end_date"
-
                             class="qa-filter-input"
-
                             value="{{ request('end_date') }}"
-
                         >
-
-
-
                     </div>
-
-
 
                 </div>
 
-
-
             </div>
-
-
 
         </form>
 
-
-
     </section>
 
     {{-- =========================================================
-
-         KPI SUMMARY
-
+         KPI SUMMARY — CLICKABLE CARDS
     ========================================================== --}}
-
-
 
     <div class="qa-kpis">
 
-
-
-        <div class="qa-kpi-card qa-kpi-card--today">
-
-
-
-            <div class="qa-kpi-label">
-
-                Audits Today
-
-            </div>
-
-
-
-            <div class="qa-kpi-value">
-
-                {{ $auditsToday }}
-
-            </div>
-
-
-
+        {{-- AUDITS TODAY --}}
+        <button
+            type="button"
+            class="qa-kpi-card qa-kpi-card--today qa-kpi-trigger"
+            data-qa-detail="today"
+            aria-haspopup="dialog"
+            aria-controls="qa-detail-modal"
+        >
+            <div class="qa-kpi-label">Audits Today</div>
+            <div class="qa-kpi-value">{{ $auditsToday }}</div>
             <div class="qa-kpi-note">
-
                 Daily QA activity
-
             </div>
+        </button>
 
-
-
-        </div>
-
-
-
-        <div class="qa-kpi-card qa-kpi-card--weekly">
-
-
-
-            <div class="qa-kpi-label">
-
-                Weekly Audits
-
-            </div>
-
-
-
-            <div class="qa-kpi-value">
-
-                {{ $auditsInPeriod }}
-
-            </div>
-
-
-
+        {{-- WEEKLY AUDITS --}}
+        <button
+            type="button"
+            class="qa-kpi-card qa-kpi-card--weekly qa-kpi-trigger"
+            data-qa-detail="weekly"
+            aria-haspopup="dialog"
+            aria-controls="qa-detail-modal"
+        >
+            <div class="qa-kpi-label">Weekly Audits</div>
+            <div class="qa-kpi-value">{{ $auditsInPeriod }}</div>
             <div class="qa-kpi-note">
-
                 {{ $auditPeriodLabel }}
-
             </div>
+        </button>
 
-
-
-        </div>
-
-
-
-        <div class="qa-kpi-card qa-kpi-card--passed">
-
-
-
-            <div class="qa-kpi-label">
-
-                Audits Passed
-
-            </div>
-
-
-
-            <div class="qa-kpi-value">
-
-                {{ $auditsPassed }}
-
-            </div>
-
-
-
+        {{-- AUDITS PASSED --}}
+        <button
+            type="button"
+            class="qa-kpi-card qa-kpi-card--passed qa-kpi-trigger"
+            data-qa-detail="passed"
+            aria-haspopup="dialog"
+            aria-controls="qa-detail-modal"
+        >
+            <div class="qa-kpi-label">Audits Passed</div>
+            <div class="qa-kpi-value">{{ $auditsPassed }}</div>
             <div class="qa-kpi-note">
-
                 Based on AQS status
-
             </div>
+        </button>
 
-
-
-        </div>
-
-
-
-        <div class="qa-kpi-card qa-kpi-card--aqs">
-
-
-
-            <div class="qa-kpi-label">
-
-                Average AQS
-
-            </div>
-
-
-
-            <div class="qa-kpi-value">
-
-                {{ $averageAqs !== null ? $averageAqs . '%' : '—' }}
-
-            </div>
-
-
-
+        {{-- AVERAGE AQS --}}
+        <button
+            type="button"
+            class="qa-kpi-card qa-kpi-card--aqs qa-kpi-trigger"
+            data-qa-detail="average"
+            aria-haspopup="dialog"
+            aria-controls="qa-detail-modal"
+        >
+            <div class="qa-kpi-label">Average AQS</div>
+            <div class="qa-kpi-value">{{ $averageAqs !== null ? $averageAqs . '%' : '—' }}</div>
             <div class="qa-kpi-note">
-
                 {{ $averageAqs !== null ? 'Selected audit scope' : 'No audits recorded yet' }}
-
             </div>
-
-
-
-        </div>
-
-
+        </button>
 
     </div>
 
-
-
     {{-- =========================================================
-
-         COUNSELLOR AUDIT TRACKING
-
+         KPI DETAIL MODAL
     ========================================================== --}}
 
+    <div class="qa-detail-modal" id="qa-detail-modal" aria-hidden="true">
 
+        <div class="qa-detail-backdrop" data-qa-modal-close></div>
+
+        <section
+            class="qa-detail-dialog"
+            data-detail="today"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="qa-detail-title"
+            tabindex="-1"
+        >
+
+            <div class="qa-detail-header">
+                <div>
+                    <div class="qa-detail-eyebrow">QA Dashboard Details</div>
+                    <h2 class="qa-detail-heading" id="qa-detail-title">Audit Details</h2>
+                </div>
+
+                <button
+                    type="button"
+                    class="qa-detail-close"
+                    data-qa-modal-close
+                    aria-label="Close details"
+                >
+                    ×
+                </button>
+            </div>
+
+            <div class="qa-detail-body">
+
+                {{-- AUDITS TODAY --}}
+                <div class="qa-detail-panel qa-detail-panel--today" data-qa-panel="today" hidden>
+
+                    <div class="qa-detail-summary">
+                        <div>
+                            <div class="qa-detail-summary-kicker">Daily activity</div>
+                            <span class="qa-detail-summary-label">Total audits recorded today</span>
+                        </div>
+                        <span class="qa-detail-summary-value">{{ $auditsToday }}</span>
+                    </div>
+
+                    <div class="qa-detail-insight">
+                        <span class="qa-detail-insight-icon" aria-hidden="true">◷</span>
+                        <div>
+                            <div class="qa-detail-insight-title">Today's QA activity</div>
+                            <p class="qa-detail-description">
+                                This figure is the dashboard's current total for audits recorded today.
+                                Open Audit History to inspect the individual audit entries, results and timestamps.
+                            </p>
+                        </div>
+                    </div>
+
+                    <a href="{{ route('qa.audit.history') }}" class="qa-detail-history-link">
+                        <span>View individual audit records</span>
+                        <span aria-hidden="true">→</span>
+                    </a>
+
+                </div>
+
+                {{-- WEEKLY AUDITS --}}
+                <div class="qa-detail-panel qa-detail-panel--weekly" data-qa-panel="weekly" hidden>
+
+                    <div class="qa-detail-summary">
+                        <span class="qa-detail-summary-label">Audits in Selected Period</span>
+                        <span class="qa-detail-summary-value">{{ $auditsInPeriod }}</span>
+                    </div>
+
+                    <div class="qa-detail-section-heading">
+                        <div>
+                            <div class="qa-detail-section-title">Counsellor-wise breakdown</div>
+                            <div class="qa-detail-section-note">{{ $auditPeriodLabel }} · current dashboard filters</div>
+                        </div>
+                        <span class="qa-detail-count-pill">{{ $counsellors->count() }} counsellors</span>
+                    </div>
+
+                    <div class="qa-detail-table-wrap">
+                        <table class="qa-detail-table">
+                            <thead>
+                                <tr>
+                                    <th>Counsellor</th>
+                                    <th>Team</th>
+                                    <th>Audits</th>
+                                    <th>Latest AQS</th>
+                                    <th>Status</th>
+                                    <th>Last Audit</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                @forelse($counsellors as $counsellor)
+                                    @php
+                                        $stats = $counsellorAuditStats[$counsellor->id] ?? [
+                                            'audit_count' => 0,
+                                            'latest_aqs' => null,
+                                            'status' => null,
+                                            'last_audit' => null,
+                                            'latest_audit_id' => null,
+                                        ];
+                                    @endphp
+
+                                    <tr>
+                                        <td><strong>{{ $counsellor->name }}</strong></td>
+                                        <td>{{ $counsellor->team?->name ?? '—' }}</td>
+                                        <td>{{ $stats['audit_count'] }}</td>
+                                        <td>
+                                            {{ $stats['latest_aqs'] !== null
+                                                ? $stats['latest_aqs'] . '%'
+                                                : '—'
+                                            }}
+                                        </td>
+                                        <td>
+                                            @if($stats['status'] === 'green')
+                                                <span class="qa-status qa-status-green">Green</span>
+                                            @elseif($stats['status'] === 'amber')
+                                                <span class="qa-status qa-status-amber">Amber</span>
+                                            @elseif($stats['status'] === 'red')
+                                                <span class="qa-status qa-status-red">Red</span>
+                                            @else
+                                                <span class="qa-status qa-status-pending">Pending Audit</span>
+                                            @endif
+                                        </td>
+                                        <td>
+                                            {{ !empty($stats['last_audit'])
+                                                ? \Carbon\Carbon::parse($stats['last_audit'])->format('d M Y, h:i A')
+                                                : '—'
+                                            }}
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="6" class="qa-detail-empty">
+                                            No counsellor records available.
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+
+                </div>
+
+                {{-- AUDITS PASSED --}}
+                <div class="qa-detail-panel qa-detail-panel--passed" data-qa-panel="passed" hidden>
+
+                    <div class="qa-detail-summary">
+                        <span class="qa-detail-summary-label">Audits Passed</span>
+                        <span class="qa-detail-summary-value">{{ $auditsPassed }}</span>
+                    </div>
+
+                    <div class="qa-detail-section-heading">
+                        <div>
+                            <div class="qa-detail-section-title">Latest AQS status by counsellor</div>
+                            <div class="qa-detail-section-note">Current dashboard scope · latest available result</div>
+                        </div>
+                        <span class="qa-detail-count-pill qa-detail-count-pill--green">{{ $counsellors->count() }} counsellors</span>
+                    </div>
+
+                    <p class="qa-detail-description">
+                        The total above is the passed-audit count calculated by the dashboard.
+                        This table shows each counsellor's latest available AQS status for context.
+                    </p>
+
+                    <div class="qa-detail-table-wrap">
+                        <table class="qa-detail-table">
+                            <thead>
+                                <tr>
+                                    <th>Counsellor</th>
+                                    <th>Latest AQS</th>
+                                    <th>AQS Status</th>
+                                    <th>Last Audit</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                @forelse($counsellors as $counsellor)
+                                    @php
+                                        $stats = $counsellorAuditStats[$counsellor->id] ?? [
+                                            'audit_count' => 0,
+                                            'latest_aqs' => null,
+                                            'status' => null,
+                                            'last_audit' => null,
+                                            'latest_audit_id' => null,
+                                        ];
+                                    @endphp
+
+                                    <tr>
+                                        <td><strong>{{ $counsellor->name }}</strong></td>
+                                        <td>
+                                            {{ $stats['latest_aqs'] !== null
+                                                ? $stats['latest_aqs'] . '%'
+                                                : '—'
+                                            }}
+                                        </td>
+                                        <td>
+                                            @if($stats['status'] === 'green')
+                                                <span class="qa-status qa-status-green">Green</span>
+                                            @elseif($stats['status'] === 'amber')
+                                                <span class="qa-status qa-status-amber">Amber</span>
+                                            @elseif($stats['status'] === 'red')
+                                                <span class="qa-status qa-status-red">Red</span>
+                                            @else
+                                                <span class="qa-status qa-status-pending">Pending Audit</span>
+                                            @endif
+                                        </td>
+                                        <td>
+                                            {{ !empty($stats['last_audit'])
+                                                ? \Carbon\Carbon::parse($stats['last_audit'])->format('d M Y, h:i A')
+                                                : '—'
+                                            }}
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="4" class="qa-detail-empty">
+                                            No audit records available.
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+
+                </div>
+
+                {{-- AVERAGE AQS --}}
+                <div class="qa-detail-panel qa-detail-panel--average" data-qa-panel="average" hidden>
+
+                    <div class="qa-detail-summary">
+                        <span class="qa-detail-summary-label">Average AQS</span>
+                        <span class="qa-detail-summary-value">
+                            {{ $averageAqs !== null ? $averageAqs . '%' : '—' }}
+                        </span>
+                    </div>
+
+                    <div class="qa-detail-section-heading">
+                        <div>
+                            <div class="qa-detail-section-title">Counsellor AQS performance</div>
+                            <div class="qa-detail-section-note">Latest available score for each counsellor</div>
+                        </div>
+                        <span class="qa-detail-count-pill qa-detail-count-pill--amber">{{ $counsellors->count() }} counsellors</span>
+                    </div>
+
+                    <p class="qa-detail-description">
+                        The overall average above uses the selected audit scope. Individual rows show
+                        the latest available AQS score and status for each counsellor.
+                    </p>
+
+                    <div class="qa-detail-table-wrap">
+                        <table class="qa-detail-table">
+                            <thead>
+                                <tr>
+                                    <th>Counsellor</th>
+                                    <th>Team</th>
+                                    <th>Latest AQS</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                @forelse($counsellors as $counsellor)
+                                    @php
+                                        $stats = $counsellorAuditStats[$counsellor->id] ?? [
+                                            'audit_count' => 0,
+                                            'latest_aqs' => null,
+                                            'status' => null,
+                                            'last_audit' => null,
+                                            'latest_audit_id' => null,
+                                        ];
+                                    @endphp
+
+                                    <tr>
+                                        <td><strong>{{ $counsellor->name }}</strong></td>
+                                        <td>{{ $counsellor->team?->name ?? '—' }}</td>
+                                        <td>
+                                            {{ $stats['latest_aqs'] !== null
+                                                ? $stats['latest_aqs'] . '%'
+                                                : '—'
+                                            }}
+                                        </td>
+                                        <td>
+                                            @if($stats['status'] === 'green')
+                                                <span class="qa-status qa-status-green">Green</span>
+                                            @elseif($stats['status'] === 'amber')
+                                                <span class="qa-status qa-status-amber">Amber</span>
+                                            @elseif($stats['status'] === 'red')
+                                                <span class="qa-status qa-status-red">Red</span>
+                                            @else
+                                                <span class="qa-status qa-status-pending">Pending Audit</span>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="4" class="qa-detail-empty">
+                                            No AQS records available.
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+
+                </div>
+
+            </div>
+        </section>
+    </div>
+
+    {{-- =========================================================
+         COUNSELLOR AUDIT TRACKING
+    ========================================================== --}}
 
     <section class="qa-main-card">
 
-
-
         <div class="qa-card-header">
-
-
-
             <div>
-
-                <h2 class="qa-card-title">
-
-                    Counsellor Audit Tracking
-
-                </h2>
-
-
+                <h2 class="qa-card-title">Counsellor Audit Tracking</h2>
 
                 <div class="qa-card-caption">
-
                     Weekly audit coverage and latest quality status.
-
                 </div>
-
             </div>
-
-
-
         </div>
-
-
 
         <div class="qa-table-wrap">
 
-
-
             <table class="qa-table">
 
-
-
                 <thead>
-
                     <tr>
-
                         <th>Counsellor</th>
-
                         <th>Team</th>
-
                         <th>Audits in Period</th>
-
                         <th>Latest AQS</th>
-
                         <th>Status</th>
-
                         <th>Last Audit</th>
-
                         <th>Actions</th>
-
                     </tr>
-
                 </thead>
 
-
-
                 <tbody>
-
-
-
-    @forelse($counsellors as $counsellor)
-
-
-
-        @php
-
-    $stats = $counsellorAuditStats[$counsellor->id] ?? [
-
-    'audit_count' => 0,
-
-    'latest_aqs' => null,
-
-    'status' => null,
-
-    'last_audit' => null,
-
-    'latest_audit_id' => null,
-
-];
-
-@endphp
-
-
-
-        <tr>
-
-
-
-            {{-- Counsellor --}}
-
-            <td>
-
-                <strong>
-
-                    {{ $counsellor->name }}
-
-                </strong>
-
-            </td>
-
-
-
-            {{-- Team --}}
-
-            <td>
-
-                {{ $counsellor->team?->name ?? '—' }}
-
-            </td>
-
-
-
-            {{-- Audits in Period --}}
-
-<td>
-
-    {{ $stats['audit_count'] }}
-
-</td>
-
-
-
-            {{-- Latest AQS --}}
-
-<td>
-
-    {{ $stats['latest_aqs'] !== null
-
-        ? $stats['latest_aqs'] . '%'
-
-        : '—'
-
-    }}
-
-</td>
-
-
-
-            {{-- Status --}}
-
-<td>
-
-
-
-    @if($stats['status'] === 'green')
-
-
-
-        <span class="qa-status qa-status-green">
-
-            Green
-
-        </span>
-
-
-
-    @elseif($stats['status'] === 'amber')
-
-
-
-        <span class="qa-status qa-status-amber">
-
-            Amber
-
-        </span>
-
-
-
-    @elseif($stats['status'] === 'red')
-
-
-
-        <span class="qa-status qa-status-red">
-
-            Red
-
-        </span>
-
-
-
-    @else
-
-
-
-        <span class="qa-status qa-status-pending">
-
-            Pending Audit
-
-        </span>
-
-
-
-    @endif
-
-
-
-</td>
-
-
-
-            {{-- Last Audit --}}
-
-            <td>
-
-                {{ !empty($stats['last_audit'])
-
-                    ? \Carbon\Carbon::parse($stats['last_audit'])->format('d M Y, h:i A')
-
-                    : '—'
-
-                }}
-
-            </td>
-
-
-
-            {{-- Actions --}}
-
-            <td>
-
-                <div
-
-                    style="
-
-                        display:flex;
-
-                        gap:7px;
-
-                        flex-wrap:wrap;
-
-                    "
-
-                >
-
-
-
-        @if($stats['latest_audit_id'])
-
-
-
-            <a
-
-                href="{{ route('qa.audit.result', $stats['latest_audit_id']) }}"
-
-                style="
-
-                    display:inline-flex;
-
-                    align-items:center;
-
-                    justify-content:center;
-
-                    min-height:32px;
-
-                    padding:0 10px;
-
-                    border:1px solid #16a34a;
-
-                    border-radius:8px;
-
-                    background:#f0fdf4;
-
-                    color:#15803d;
-
-                    font-size:10px;
-
-                    font-weight:750;
-
-                    text-decoration:none;
-
-                    white-space:nowrap;
-
-                "
-
-            >
-
-                View Result
-
-            </a>
-
-
-
-        @endif
-
-
-
-        <a
-
-            href="{{ route('qa.audit.create', $counsellor) }}"
-
-            style="
-
-                display:inline-flex;
-
-                align-items:center;
-
-                justify-content:center;
-
-                min-height:32px;
-
-                padding:0 11px;
-
-                border:1px solid #2563eb;
-
-                border-radius:8px;
-
-                background:#eff6ff;
-
-                color:#1d4ed8;
-
-                font-size:10px;
-
-                font-weight:750;
-
-                text-decoration:none;
-
-                white-space:nowrap;
-
-            "
-
-        >
-
-            Start Audit
-
-        </a>
-
-
-
-    </div>
-
-
-
-</td>
-
-
-
-        </tr>
-
-
-
-    @empty
-
-
-
-        <tr>
-
-
-
-            <td colspan="7">
-
-
-
-                <div class="qa-empty">
-
-
-
-                    <div class="qa-empty-icon">
-
-                        QA
-
-                    </div>
-
-
-
-                    <div class="qa-empty-title">
-
-                        No counsellors available
-
-                    </div>
-
-
-
-                    <div class="qa-empty-text">
-
-                        There are currently no active counsellors
-
-                        assigned to your QA team access.
-
-                    </div>
-
-
-
-                </div>
-
-
-
-            </td>
-
-
-
-        </tr>
-
-
-
-    @endforelse
-
-
-
-</tbody>
-
-
+                    @forelse($counsellors as $counsellor)
+
+                        @php
+                            $stats = $counsellorAuditStats[$counsellor->id] ?? [
+                                'audit_count' => 0,
+                                'latest_aqs' => null,
+                                'status' => null,
+                                'last_audit' => null,
+                                'latest_audit_id' => null,
+                            ];
+                        @endphp
+
+                        <tr>
+
+                            {{-- Counsellor --}}
+                            <td>
+                                <strong>{{ $counsellor->name }}</strong>
+                            </td>
+
+                            {{-- Team --}}
+                            <td>{{ $counsellor->team?->name ?? '—' }}</td>
+
+                            {{-- Audits in Period --}}
+                            <td>{{ $stats['audit_count'] }}</td>
+
+                            {{-- Latest AQS --}}
+                            <td>
+                                {{ $stats['latest_aqs'] !== null
+                                    ? $stats['latest_aqs'] . '%'
+                                    : '—'
+                                }}
+                            </td>
+
+                            {{-- Status --}}
+                            <td>
+                                @if($stats['status'] === 'green')
+                                    <span class="qa-status qa-status-green">Green</span>
+                                @elseif($stats['status'] === 'amber')
+                                    <span class="qa-status qa-status-amber">Amber</span>
+                                @elseif($stats['status'] === 'red')
+                                    <span class="qa-status qa-status-red">Red</span>
+                                @else
+                                    <span class="qa-status qa-status-pending">Pending Audit</span>
+                                @endif
+                            </td>
+
+                            {{-- Last Audit --}}
+                            <td>
+                                {{ !empty($stats['last_audit'])
+                                    ? \Carbon\Carbon::parse($stats['last_audit'])->format('d M Y, h:i A')
+                                    : '—'
+                                }}
+                            </td>
+
+                            {{-- Actions --}}
+                            <td>
+                                <div style="display:flex; gap:7px; flex-wrap:wrap;">
+
+                                    @if($stats['latest_audit_id'])
+                                        <a
+                                            href="{{ route('qa.audit.result', $stats['latest_audit_id']) }}"
+                                            style="display:inline-flex; align-items:center; justify-content:center; min-height:32px; padding:0 10px; border:1px solid #16a34a; border-radius:8px; background:#f0fdf4; color:#15803d; font-size:10px; font-weight:500; text-decoration:none; white-space:nowrap;"
+                                        >
+                                            View Result
+                                        </a>
+                                    @endif
+
+                                    <a
+                                        href="{{ route('qa.audit.create', $counsellor) }}"
+                                        style="display:inline-flex; align-items:center; justify-content:center; min-height:32px; padding:0 11px; border:1px solid #2563eb; border-radius:8px; background:#eff6ff; color:#1d4ed8; font-size:10px; font-weight:500; text-decoration:none; white-space:nowrap;"
+                                    >
+                                        Start Audit
+                                    </a>
+
+                                </div>
+                            </td>
+
+                        </tr>
+
+                    @empty
+                        <tr>
+                            <td colspan="7">
+                                <div class="qa-empty">
+                                    <div class="qa-empty-icon">QA</div>
+
+                                    <div class="qa-empty-title">
+                                        No counsellors available
+                                    </div>
+
+                                    <div class="qa-empty-text">
+                                        There are currently no active counsellors assigned to your QA team access.
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
 
             </table>
 
-
-
         </div>
-
-
 
     </section>
 
-
-
     {{-- =========================================================
-
          QA INFORMATION
-
     ========================================================== --}}
-
-
 
     <div class="qa-bottom-grid">
 
-
-
         <div class="qa-info-card">
-
-
-
-            <h3 class="qa-info-title">
-
-                Audit Rules
-
-            </h3>
-
-
+            <h3 class="qa-info-title">Audit Rules</h3>
 
             <div class="qa-info-list">
 
-
-
                 <div class="qa-info-row">
-
-                    <span class="qa-info-label">
-
-                        Parameters
-
-                    </span>
-
-
-
-                    <span class="qa-info-value">
-
-                        8
-
-                    </span>
-
+                    <span class="qa-info-label">Parameters</span>
+                    <span class="qa-info-value">8</span>
                 </div>
 
-
-
                 <div class="qa-info-row">
-
-                    <span class="qa-info-label">
-
-                        Rating Options
-
-                    </span>
-
-
-
-                    <span class="qa-info-value">
-
-                        Pass / Fail / NA
-
-                    </span>
-
+                    <span class="qa-info-label">Rating Options</span>
+                    <span class="qa-info-value">Pass / Fail / NA</span>
                 </div>
 
-
-
                 <div class="qa-info-row">
-
-                    <span class="qa-info-label">
-
-                        NA Treatment
-
-                    </span>
-
-
-
-                    <span class="qa-info-value">
-
-                        Same as Pass
-
-                    </span>
-
+                    <span class="qa-info-label">NA Treatment</span>
+                    <span class="qa-info-value">Same as Pass</span>
                 </div>
 
-
-
                 <div class="qa-info-row">
-
-                    <span class="qa-info-label">
-
-                        Weekly Audit Target
-
-                    </span>
-
-
-
-                    <span class="qa-info-value">
-
-                        1 per counsellor
-
-                    </span>
-
+                    <span class="qa-info-label">Weekly Audit Target</span>
+                    <span class="qa-info-value">1 per counsellor</span>
                 </div>
-
-
 
             </div>
-
-
-
         </div>
 
-
-
         <div class="qa-info-card">
-
-
-
-            <h3 class="qa-info-title">
-
-                AQS Status
-
-            </h3>
-
-
+            <h3 class="qa-info-title">AQS Status</h3>
 
             <div class="qa-info-list">
 
-
-
                 <div class="qa-info-row">
-
-                    <span class="qa-info-label">
-
-                        Green
-
-                    </span>
-
-
-
-                    <span class="qa-info-value">
-
-                        100%
-
-                    </span>
-
+                    <span class="qa-info-label">Green</span>
+                    <span class="qa-info-value">100%</span>
                 </div>
 
-
-
                 <div class="qa-info-row">
-
-                    <span class="qa-info-label">
-
-                        Amber
-
-                    </span>
-
-
-
-                    <span class="qa-info-value">
-
-                        88–99%
-
-                    </span>
-
+                    <span class="qa-info-label">Amber</span>
+                    <span class="qa-info-value">88–99%</span>
                 </div>
 
-
-
                 <div class="qa-info-row">
-
-                    <span class="qa-info-label">
-
-                        Red
-
-                    </span>
-
-
-
-                    <span class="qa-info-value">
-
-                        Below 88%
-
-                    </span>
-
+                    <span class="qa-info-label">Red</span>
+                    <span class="qa-info-value">Below 88%</span>
                 </div>
 
-
-
                 <div class="qa-info-row">
-
-                    <span class="qa-info-label">
-
-                        Live Audit
-
-                    </span>
-
-
-
-                    <span class="qa-info-value">
-
-                        Optional
-
-                    </span>
-
+                    <span class="qa-info-label">Live Audit</span>
+                    <span class="qa-info-value">Optional</span>
                 </div>
-
-
 
             </div>
-
-
-
         </div>
-
-
 
     </div>
 
-
-
 </div>
 
-
-
-     <script>
-
+<script>
 /* ---------------------------------------------------------
-
    Dashboard background refresh
 
    - Refreshes only this dashboard page every 30 seconds.
-
    - Keeps the current URL/filter state.
-
    - Restores the previous scroll position after reload.
-
    - Skips refresh while the user is interacting with a form/control.
-
+   - Also skips refresh while a KPI detail modal is open.
    --------------------------------------------------------- */
-
 (function () {
-
     const REFRESH_MS = 30000;
-
     const SCROLL_KEY = 'qa-dashboard-scroll-y';
 
-
-
     function saveScrollPosition() {
-
         try {
-
             sessionStorage.setItem(SCROLL_KEY, String(window.scrollY || 0));
-
         } catch (e) {
-
             // Ignore storage errors; refresh still works.
-
         }
-
     }
-
-
 
     function restoreScrollPosition() {
-
         try {
-
             const saved = sessionStorage.getItem(SCROLL_KEY);
-
             if (saved !== null) {
-
                 window.scrollTo(0, parseInt(saved, 10) || 0);
-
                 sessionStorage.removeItem(SCROLL_KEY);
-
             }
-
         } catch (e) {
-
             // Ignore storage errors.
-
         }
-
     }
-
-
 
     document.addEventListener('DOMContentLoaded', function () {
-
         restoreScrollPosition();
 
-
-
         setInterval(function () {
+            // Do not close a KPI detail popup while it is being viewed.
+            if (document.body.classList.contains('qa-detail-modal-open')) {
+                return;
+            }
 
             const active = document.activeElement;
-
             const tag = active ? active.tagName : '';
 
-
-
             // Do not interrupt someone while they are using a control.
-
             if (['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(tag)) {
-
                 return;
-
             }
-
-
 
             saveScrollPosition();
-
             window.location.reload();
-
         }, REFRESH_MS);
-
     });
-
 })();
-
 </script>
 
-
-
-     <script>
-
+<script>
 document.addEventListener('DOMContentLoaded', function () {
 
+    const periodSelect = document.getElementById('qa-period');
+    const customDates = document.getElementById('qa-custom-dates');
+    const teamSelect = document.getElementById('qa-team');
+    const counsellorSelect = document.getElementById('qa-counsellor');
 
-
-    const periodSelect =
-
-        document.getElementById('qa-period');
-
-
-
-    const customDates =
-
-        document.getElementById('qa-custom-dates');
-
-
-
-    const teamSelect =
-
-        document.getElementById('qa-team');
-
-
-
-    const counsellorSelect =
-
-        document.getElementById('qa-counsellor');
-
-
-
-    /*
-
-    |--------------------------------------------------------------------------
-
-    | CUSTOM DATE RANGE
-
-    |--------------------------------------------------------------------------
-
-    */
-
-
-
+    /* CUSTOM DATE RANGE */
     function updateCustomDates() {
-
-
-
         if (!periodSelect || !customDates) {
-
             return;
-
         }
-
-
 
         customDates.classList.toggle(
-
             'is-visible',
-
             periodSelect.value === 'custom'
-
         );
-
     }
-
-
 
     if (periodSelect) {
-
-
-
-        periodSelect.addEventListener(
-
-            'change',
-
-            updateCustomDates
-
-        );
-
-
-
+        periodSelect.addEventListener('change', updateCustomDates);
         updateCustomDates();
-
     }
 
-
-
-    /*
-
-    |--------------------------------------------------------------------------
-
-    | TEAM → COUNSELLOR DEPENDENCY
-
-    |--------------------------------------------------------------------------
-
-    */
-
-
-
+    /* TEAM → COUNSELLOR DEPENDENCY */
     function updateCounsellorOptions() {
-
-
-
         if (!teamSelect || !counsellorSelect) {
-
             return;
-
         }
 
-
-
-        const selectedTeamId =
-
-            teamSelect.value;
-
-
-
-        const options =
-
-            counsellorSelect.querySelectorAll(
-
-                'option[data-team-id]'
-
-            );
-
-
+        const selectedTeamId = teamSelect.value;
+        const options = counsellorSelect.querySelectorAll('option[data-team-id]');
 
         options.forEach(function (option) {
+            const optionTeamId = option.getAttribute('data-team-id');
 
-
-
-            const optionTeamId =
-
-                option.getAttribute('data-team-id');
-
-
-
-            /*
-
-            | All Teams selected
-
-            */
-
-
-
+            // All Teams selected.
             if (selectedTeamId === '') {
-
-
-
                 option.hidden = false;
-
                 option.disabled = false;
-
-
-
                 return;
-
             }
 
-
-
-            /*
-
-            | Specific Team selected
-
-            */
-
-
-
-            const matches =
-
-                optionTeamId === selectedTeamId;
-
-
-
+            // Specific Team selected.
+            const matches = optionTeamId === selectedTeamId;
             option.hidden = !matches;
-
             option.disabled = !matches;
-
-
-
         });
 
-
-
-        /*
-
-        |--------------------------------------------------------------------------
-
-        | RESET INVALID COUNSELLOR SELECTION
-
-        |--------------------------------------------------------------------------
-
-        */
-
-
-
-        const selectedOption =
-
-            counsellorSelect.options[
-
-                counsellorSelect.selectedIndex
-
-            ];
-
-
+        // Reset invalid counsellor selection.
+        const selectedOption = counsellorSelect.options[counsellorSelect.selectedIndex];
 
         if (
-
-            selectedOption
-
-            &&
-
-            selectedOption.dataset.teamId
-
-            &&
-
-            selectedTeamId !== ''
-
-            &&
-
+            selectedOption &&
+            selectedOption.dataset.teamId &&
+            selectedTeamId !== '' &&
             selectedOption.dataset.teamId !== selectedTeamId
-
         ) {
-
-
-
             counsellorSelect.value = '';
-
         }
-
     }
-
-
 
     if (teamSelect) {
-
-
-
-        teamSelect.addEventListener(
-
-            'change',
-
-            updateCounsellorOptions
-
-        );
-
-
-
-        /*
-
-        | Run once when the page loads.
-
-        */
-
-
-
+        teamSelect.addEventListener('change', updateCounsellorOptions);
         updateCounsellorOptions();
-
     }
 
-
-
 });
-
 </script>
 
+<script>
+/* ---------------------------------------------------------
+   KPI DETAIL MODAL
+   - Opens the relevant detail panel when a KPI is clicked.
+   - Closes on close button, backdrop click, or Escape key.
+   - Returns keyboard focus to the KPI card after closing.
+   --------------------------------------------------------- */
+document.addEventListener('DOMContentLoaded', function () {
 
+    const modal = document.getElementById('qa-detail-modal');
+
+    if (!modal) {
+        return;
+    }
+
+    const triggers = document.querySelectorAll('.qa-kpi-trigger');
+    const panels = modal.querySelectorAll('[data-qa-panel]');
+    const title = document.getElementById('qa-detail-title');
+    const closeButtons = modal.querySelectorAll('[data-qa-modal-close]');
+    const closeButton = modal.querySelector('.qa-detail-close');
+    const dialog = modal.querySelector('.qa-detail-dialog');
+
+    let previousTrigger = null;
+
+    const detailTitles = {
+        today: 'Audits Today',
+        weekly: 'Weekly Audits',
+        passed: 'Audits Passed',
+        average: 'Average AQS'
+    };
+
+    function openDetail(key, trigger) {
+        const selectedPanel = Array.from(panels).find(function (panel) {
+            return panel.dataset.qaPanel === key;
+        });
+
+        if (!selectedPanel) {
+            return;
+        }
+
+        panels.forEach(function (panel) {
+            panel.hidden = panel !== selectedPanel;
+        });
+
+        title.textContent = detailTitles[key] || 'Audit Details';
+        dialog.dataset.detail = key;
+        previousTrigger = trigger;
+
+        modal.classList.add('is-open');
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('qa-detail-modal-open');
+
+        if (closeButton) {
+            closeButton.focus();
+        }
+    }
+
+    function closeDetail() {
+        modal.classList.remove('is-open');
+        modal.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('qa-detail-modal-open');
+
+        if (previousTrigger) {
+            previousTrigger.focus();
+            previousTrigger = null;
+        }
+    }
+
+    triggers.forEach(function (trigger) {
+        trigger.addEventListener('click', function () {
+            openDetail(trigger.dataset.qaDetail, trigger);
+        });
+    });
+
+    closeButtons.forEach(function (button) {
+        button.addEventListener('click', closeDetail);
+    });
+
+    document.addEventListener('keydown', function (event) {
+        if (!modal.classList.contains('is-open')) {
+            return;
+        }
+
+        if (event.key === 'Escape') {
+            closeDetail();
+        }
+    });
+
+});
+</script>
 
 @endsection
