@@ -1054,6 +1054,569 @@
 
     }
 
+
+
+    /* ================================================================
+       QA AUDIT RESULT — MAIN DASHBOARD VISUAL THEME
+       Styling only; all existing Blade data, routes and form behaviour
+       are retained. Feedback is stacked under the AQS panel on the right.
+       ================================================================ */
+    .qa-result-page {
+        --qar-navy: #172f52;
+        --qar-blue: #315efb;
+        --qar-ink: #172b49;
+        --qar-muted: #7185a5;
+        --qar-line: #dce7f7;
+        width: 100% !important;
+        max-width: 1600px !important;
+        margin: 0 auto !important;
+        padding: 10px 10px 34px !important;
+        color: var(--qar-ink) !important;
+        font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif !important;
+        font-size: 12px !important;
+        font-weight: 400 !important;
+        line-height: 1.5 !important;
+    }
+
+    .qa-result-page,
+    .qa-result-page * {
+        box-sizing: border-box;
+    }
+
+    .qa-result-header {
+        position: relative !important;
+        isolation: isolate !important;
+        overflow: hidden !important;
+        align-items: center !important;
+        min-height: 112px !important;
+        margin: 0 0 18px !important;
+        padding: 21px 26px !important;
+        border: 1px solid #294d80 !important;
+        border-radius: 15px !important;
+        background: linear-gradient(110deg, #172f52 0%, #21477f 57%, #315efb 100%) !important;
+        box-shadow: 0 9px 24px rgba(23, 45, 80, .13) !important;
+    }
+
+    .qa-result-header::after {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        top: -132px;
+        right: 9%;
+        width: 245px;
+        height: 245px;
+        border: 1px solid rgba(255,255,255,.13);
+        border-radius: 50%;
+        box-shadow: 0 0 0 23px rgba(255,255,255,.035), 0 0 0 48px rgba(255,255,255,.02);
+        pointer-events: none;
+    }
+
+    .qa-result-kicker {
+        color: #b9cbea !important;
+        font-size: 9px !important;
+        font-weight: 500 !important;
+        letter-spacing: .12em !important;
+        margin-bottom: 6px !important;
+    }
+
+    .qa-result-title {
+        color: #fff !important;
+        font-size: clamp(24px, 2.2vw, 29px) !important;
+        font-weight: 500 !important;
+        letter-spacing: -.03em !important;
+    }
+
+    .qa-result-subtitle {
+        color: #d8e6fb !important;
+        font-size: 12px !important;
+        font-weight: 400 !important;
+    }
+
+    .qa-back-button {
+        min-height: 36px !important;
+        border: 1px solid rgba(255,255,255,.28) !important;
+        border-radius: 8px !important;
+        background: rgba(255,255,255,.11) !important;
+        color: #f4f8ff !important;
+        font-size: 10px !important;
+        font-weight: 500 !important;
+        box-shadow: none !important;
+    }
+
+    .qa-back-button:hover {
+        background: rgba(255,255,255,.19) !important;
+        color: #fff !important;
+    }
+
+    .qa-delete-button {
+        min-height: 36px !important;
+        border: 1px solid rgba(255,255,255,.32) !important;
+        border-radius: 8px !important;
+        background: rgba(255,255,255,.92) !important;
+        color: #b53b3b !important;
+        font-size: 10px !important;
+        font-weight: 500 !important;
+    }
+
+    .qa-summary-grid {
+        gap: 12px !important;
+        margin-bottom: 18px !important;
+    }
+
+    .qa-summary-card {
+        position: relative !important;
+        overflow: hidden !important;
+        min-height: 88px !important;
+        padding: 14px 16px !important;
+        border: 1px solid #dfe8f5 !important;
+        border-radius: 12px !important;
+        background: linear-gradient(135deg, #f2f7ff 0%, #fff 82%) !important;
+        box-shadow: 0 4px 13px rgba(37,99,235,.045) !important;
+    }
+
+    .qa-summary-card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 3px;
+        background: linear-gradient(90deg, #315efb, #93c5fd);
+    }
+
+    .qa-summary-card:nth-child(2)::before { background: linear-gradient(90deg, #0d9488, #99f6e4); }
+    .qa-summary-card:nth-child(3)::before { background: linear-gradient(90deg, #7c3aed, #c4b5fd); }
+    .qa-summary-card:nth-child(4)::before { background: linear-gradient(90deg, #d97706, #fde68a); }
+
+    .qa-summary-label {
+        color: #7185a5 !important;
+        font-size: 8px !important;
+        font-weight: 500 !important;
+        letter-spacing: .07em !important;
+    }
+
+    .qa-summary-value {
+        margin-top: 7px !important;
+        color: #173b75 !important;
+        font-size: 12px !important;
+        font-weight: 500 !important;
+    }
+
+    .qa-result-main {
+        grid-template-columns: minmax(0, 1fr) minmax(300px, 350px) !important;
+        gap: 14px !important;
+        align-items: start !important;
+    }
+
+    .qa-result-right-column {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        align-content: start;
+        gap: 12px;
+        min-width: 0;
+    }
+
+    .qa-result-card,
+    .qa-side-card,
+    .qa-feedback-card {
+        border: 1px solid #dce7f7 !important;
+        border-radius: 13px !important;
+        background: #fff !important;
+        box-shadow: 0 5px 16px rgba(27,48,87,.045) !important;
+    }
+
+    .qa-result-card-head {
+        padding: 14px 16px !important;
+        border-bottom: 1px solid #e3ebf7 !important;
+        background: linear-gradient(110deg, #edf4ff 0%, #fff 100%) !important;
+    }
+
+    .qa-result-card-title {
+        color: #172b49 !important;
+        font-size: 14px !important;
+        font-weight: 500 !important;
+    }
+
+    .qa-result-card-text {
+        color: #8191a8 !important;
+        font-size: 9px !important;
+        font-weight: 400 !important;
+    }
+
+    .qa-parameter-list {
+        padding: 12px !important;
+        gap: 9px !important;
+        background: #f5f8fe !important;
+    }
+
+    .qa-parameter-card {
+        padding: 12px !important;
+        border: 1px solid #e0e9f6 !important;
+        border-radius: 10px !important;
+        background: #fff !important;
+    }
+
+    .qa-parameter-code {
+        background: #edf4ff !important;
+        color: #315db5 !important;
+        font-size: 9px !important;
+        font-weight: 500 !important;
+    }
+
+    .qa-parameter-name {
+        color: #203754 !important;
+        font-size: 10px !important;
+        font-weight: 500 !important;
+    }
+
+    .qa-rating,
+    .qa-status {
+        font-weight: 500 !important;
+    }
+
+    .qa-reason-box {
+        border: 1px solid #e8eef7 !important;
+        background: #f7faff !important;
+    }
+
+    .qa-reason-label,
+    .qa-side-item-label,
+    .qa-aqs-label {
+        color: #7185a5 !important;
+        font-size: 8px !important;
+        font-weight: 500 !important;
+        letter-spacing: .065em !important;
+    }
+
+    .qa-reason-text,
+    .qa-side-item-value {
+        color: #405572 !important;
+        font-size: 10px !important;
+        font-weight: 400 !important;
+    }
+
+    .qa-side-card {
+        padding: 16px !important;
+        background: linear-gradient(145deg, #edf4ff 0%, #fff 76%) !important;
+    }
+
+    .qa-aqs-value {
+        color: #173b75 !important;
+        font-size: 36px !important;
+        font-weight: 500 !important;
+        letter-spacing: -.03em !important;
+    }
+
+    .qa-aqs-unit {
+        color: #7185a5 !important;
+        font-size: 16px !important;
+        font-weight: 400 !important;
+    }
+
+    .qa-side-divider {
+        margin: 14px 0 !important;
+        background: #dce7f7 !important;
+    }
+
+    .qa-feedback-card {
+        margin-top: 0 !important;
+        padding: 0 !important;
+        overflow: hidden;
+        background: #fff !important;
+    }
+
+    .qa-feedback-header {
+        padding: 13px 14px !important;
+        border-bottom: 1px solid #e3ebf7 !important;
+        background: linear-gradient(110deg, #edf4ff 0%, #fff 100%) !important;
+    }
+
+    .qa-feedback-title {
+        color: #172b49 !important;
+        font-size: 12px !important;
+        font-weight: 500 !important;
+        line-height: 1.45 !important;
+    }
+
+    .qa-feedback-text {
+        margin: 0 !important;
+        padding: 13px 14px !important;
+        color: #405572 !important;
+        font-size: 10px !important;
+        font-weight: 400 !important;
+        line-height: 1.65 !important;
+    }
+
+    .qa-feedback-empty,
+    .qa-empty-reason {
+        color: #8798b0 !important;
+        font-weight: 400 !important;
+    }
+
+    .qa-action-edit-button {
+        min-height: 32px !important;
+        padding: 0 10px !important;
+        border: 1px solid #c9dcff !important;
+        border-radius: 8px !important;
+        background: linear-gradient(135deg, #eff5ff, #e5efff) !important;
+        color: #2458c6 !important;
+        font-size: 9px !important;
+        font-weight: 500 !important;
+        transition: background .16s ease, transform .16s ease !important;
+    }
+
+    .qa-action-edit-button:hover {
+        background: #dceaff !important;
+        transform: translateY(-1px);
+    }
+
+    .qa-action-editor {
+        margin: 0 14px 14px !important;
+        padding-top: 12px !important;
+        border-top: 1px solid #e3ebf7 !important;
+    }
+
+    .qa-action-label {
+        color: #526b8d !important;
+        font-size: 9px !important;
+        font-weight: 500 !important;
+    }
+
+    .qa-action-textarea {
+        min-height: 125px !important;
+        padding: 10px 11px !important;
+        border: 1px solid #d5e1f2 !important;
+        border-radius: 8px !important;
+        color: #263b59 !important;
+        font-size: 11px !important;
+        font-weight: 400 !important;
+    }
+
+    .qa-action-textarea:focus {
+        outline: none !important;
+        border-color: #7fa7ec !important;
+        box-shadow: 0 0 0 3px rgba(49,94,251,.10) !important;
+    }
+
+    .qa-action-help {
+        color: #8191a8 !important;
+        font-size: 9px !important;
+        font-weight: 400 !important;
+    }
+
+    .qa-action-save-button,
+    .qa-action-cancel-button {
+        min-height: 34px !important;
+        border-radius: 8px !important;
+        font-size: 9px !important;
+        font-weight: 500 !important;
+    }
+
+    .qa-action-save-button {
+        border: 1px solid #315efb !important;
+        background: linear-gradient(135deg, #3978ed, #2455d8) !important;
+        color: #fff !important;
+        box-shadow: 0 4px 10px rgba(37,99,235,.13) !important;
+    }
+
+    .qa-action-cancel-button {
+        border: 1px solid #d5e1f0 !important;
+        background: #fff !important;
+        color: #536985 !important;
+    }
+
+    .qa-action-alert {
+        margin: 12px 14px 0 !important;
+        font-size: 9px !important;
+        font-weight: 400 !important;
+    }
+
+    @media (max-width: 950px) {
+        .qa-result-main {
+            grid-template-columns: minmax(0, 1fr) !important;
+        }
+
+        .qa-result-right-column {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            align-items: start;
+        }
+
+        .qa-side-card,
+        .qa-feedback-card {
+            min-width: 0;
+        }
+    }
+
+    @media (max-width: 650px) {
+        .qa-result-page {
+            padding: 7px 5px 24px !important;
+        }
+
+        .qa-result-header {
+            align-items: flex-start !important;
+            flex-direction: column !important;
+            gap: 13px !important;
+            padding: 18px !important;
+        }
+
+        .qa-result-header-actions {
+            width: 100%;
+            justify-content: flex-start !important;
+        }
+
+        .qa-summary-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        }
+
+        .qa-result-right-column {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .qa-parameter-top {
+            flex-direction: row !important;
+        }
+    }
+
+    @media (max-width: 420px) {
+        .qa-summary-grid {
+            grid-template-columns: minmax(0, 1fr) !important;
+        }
+    }
+
+
+
+    /* Compact alignment refinements: prevent empty content areas from stretching. */
+    .qa-result-main {
+        align-items: start !important;
+    }
+
+    .qa-result-main > div:first-child,
+    .qa-result-card,
+    .qa-parameter-list,
+    .qa-parameter-card,
+    .qa-result-right-column,
+    .qa-side-card,
+    .qa-feedback-card {
+        min-height: 0 !important;
+        height: auto !important;
+        align-self: start !important;
+    }
+
+    .qa-parameter-list {
+        align-content: start !important;
+        align-items: start !important;
+        gap: 8px !important;
+        padding: 10px !important;
+    }
+
+    .qa-parameter-card {
+        padding: 10px !important;
+    }
+
+    .qa-reason-box {
+        display: block !important;
+        height: auto !important;
+        min-height: 0 !important;
+        margin-top: 7px !important;
+        padding: 8px 10px !important;
+    }
+
+    .qa-reason-text {
+        min-height: 0 !important;
+        height: auto !important;
+        margin: 3px 0 0 !important;
+        padding: 0 !important;
+        line-height: 1.45 !important;
+    }
+
+    .qa-result-right-column {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        justify-content: flex-start !important;
+        gap: 10px !important;
+    }
+
+    .qa-side-card,
+    .qa-feedback-card {
+        width: 100% !important;
+        flex: 0 0 auto !important;
+    }
+
+    .qa-feedback-card {
+        display: block !important;
+        overflow: hidden !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .qa-feedback-header {
+        min-height: 0 !important;
+        padding: 10px 12px !important;
+        gap: 8px !important;
+    }
+
+    .qa-feedback-title {
+        margin: 0 !important;
+    }
+
+    .qa-action-alert {
+        display: block !important;
+        height: auto !important;
+        min-height: 0 !important;
+        margin: 8px 12px 0 !important;
+        padding: 8px 10px !important;
+        line-height: 1.45 !important;
+    }
+
+    .qa-feedback-text {
+        display: block !important;
+        height: auto !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 9px 12px 11px !important;
+        line-height: 1.5 !important;
+        white-space: pre-wrap !important;
+    }
+
+    .qa-action-editor {
+        margin: 0 12px 12px !important;
+        padding-top: 10px !important;
+    }
+
+    @media (max-width: 950px) {
+        .qa-result-right-column {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            align-items: start !important;
+        }
+    }
+
+    @media (max-width: 650px) {
+        .qa-result-right-column {
+            display: flex !important;
+            flex-direction: column !important;
+        }
+    }
+
+
+
+    /* QA Parameters: reduce the large Detailed Reason rectangles to about half height. */
+    .qa-parameter-card .qa-reason-box {
+        height: 150px !important;
+        min-height: 150px !important;
+        max-height: 150px !important;
+        overflow-y: auto !important;
+        box-sizing: border-box !important;
+    }
+
+    .qa-parameter-card .qa-reason-text {
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow: visible !important;
+    }
+
 </style>
 
 
@@ -1618,187 +2181,7 @@
 
 
 
-            {{-- =================================================
-
-                 FEEDBACK
-
-            ================================================== --}}
-
-
-
-            <section class="qa-feedback-card">
-
-
-
-                <div class="qa-feedback-header">
-
-                    <h3 class="qa-feedback-title">
-
-                        Action Items / QA Feedback &amp; Coaching Notes
-
-                    </h3>
-
-
-
-                    @if(!$isSuperAdmin)
-                    <button
-
-                        type="button"
-
-                        class="qa-action-edit-button"
-
-                        id="qa-action-items-edit-button"
-
-                        @if($errors->has('action_items')) hidden @endif
-
-                        onclick="document.getElementById('qa-action-items-editor').hidden = false; document.getElementById('qa-action-items-edit-button').hidden = true; document.getElementById('qa-action-items-textarea').focus();"
-
-                    >
-
-                        Amend Action Items
-
-                    </button>
-                    @endif
-
-                </div>
-
-
-
-                @if(session('action_items_updated'))
-
-                    <div class="qa-action-alert qa-action-alert-success" role="status">
-
-                        {{ session('action_items_updated') }}
-
-                    </div>
-
-                @endif
-
-
-
-                @if($errors->has('action_items'))
-
-                    <div class="qa-action-alert qa-action-alert-error" role="alert">
-
-                        {{ $errors->first('action_items') }}
-
-                    </div>
-
-                @endif
-
-
-
-                <div class="qa-feedback-text">
-
-                    @if(filled($audit->feedback))
-
-                        {{ $audit->feedback }}
-
-                    @else
-
-                        <span class="qa-feedback-empty">
-
-                            No action items or overall feedback have been recorded.
-
-                        </span>
-
-                    @endif
-
-                </div>
-
-
-
-                @if(!$isSuperAdmin)
-                <div
-
-                    class="qa-action-editor"
-
-                    id="qa-action-items-editor"
-
-                    @if(!$errors->has('action_items')) hidden @endif
-
-                >
-
-                    <form
-
-                        method="POST"
-
-                        action="{{ route('qa.audit.action-items.update', $audit->id) }}"
-
-                    >
-
-                        @csrf
-
-                        @method('PATCH')
-
-
-
-                        <label class="qa-action-label" for="qa-action-items-textarea">
-
-                            Action Items / QA Feedback / Coaching Notes
-
-                        </label>
-
-
-
-                        <textarea
-
-                            class="qa-action-textarea"
-
-                            id="qa-action-items-textarea"
-
-                            name="action_items"
-
-                            maxlength="10000"
-
-                            aria-describedby="qa-action-items-help"
-
-                        >{{ old('action_items', $audit->feedback ?? '') }}</textarea>
-
-
-
-                        <p class="qa-action-help" id="qa-action-items-help">
-
-                            This updates only the existing feedback/action-items notes. Audit scores and individual parameter ratings will remain unchanged.
-
-                        </p>
-
-
-
-                        <div class="qa-action-form-actions">
-
-                            <button type="submit" class="qa-action-save-button">
-
-                                Save Action Items
-
-                            </button>
-
-
-
-                            <button
-
-                                type="button"
-
-                                class="qa-action-cancel-button"
-
-                                onclick="document.getElementById('qa-action-items-editor').hidden = true; document.getElementById('qa-action-items-edit-button').hidden = false;"
-
-                            >
-
-                                Cancel
-
-                            </button>
-
-                        </div>
-
-                    </form>
-
-                </div>
-                @endif
-
-
-
-            </section>
+            
 
 
 
@@ -1815,6 +2198,8 @@
         ====================================================== --}}
 
 
+
+        <div class="qa-result-right-column">
 
         <aside class="qa-side-card">
 
@@ -2427,6 +2812,190 @@
 
 
         </aside>
+
+        {{-- =================================================
+
+                 FEEDBACK
+
+            ================================================== --}}
+
+
+
+            <section class="qa-feedback-card">
+
+
+
+                <div class="qa-feedback-header">
+
+                    <h3 class="qa-feedback-title">
+
+                        Action Items / QA Feedback &amp; Coaching Notes
+
+                    </h3>
+
+
+
+                    @if(!$isSuperAdmin)
+                    <button
+
+                        type="button"
+
+                        class="qa-action-edit-button"
+
+                        id="qa-action-items-edit-button"
+
+                        @if($errors->has('action_items')) hidden @endif
+
+                        onclick="document.getElementById('qa-action-items-editor').hidden = false; document.getElementById('qa-action-items-edit-button').hidden = true; document.getElementById('qa-action-items-textarea').focus();"
+
+                    >
+
+                        Amend Action Items
+
+                    </button>
+                    @endif
+
+                </div>
+
+
+
+                @if(session('action_items_updated'))
+
+                    <div class="qa-action-alert qa-action-alert-success" role="status">
+
+                        {{ session('action_items_updated') }}
+
+                    </div>
+
+                @endif
+
+
+
+                @if($errors->has('action_items'))
+
+                    <div class="qa-action-alert qa-action-alert-error" role="alert">
+
+                        {{ $errors->first('action_items') }}
+
+                    </div>
+
+                @endif
+
+
+
+                <div class="qa-feedback-text">
+
+                    @if(filled($audit->feedback))
+
+                        {{ $audit->feedback }}
+
+                    @else
+
+                        <span class="qa-feedback-empty">
+
+                            No action items or overall feedback have been recorded.
+
+                        </span>
+
+                    @endif
+
+                </div>
+
+
+
+                @if(!$isSuperAdmin)
+                <div
+
+                    class="qa-action-editor"
+
+                    id="qa-action-items-editor"
+
+                    @if(!$errors->has('action_items')) hidden @endif
+
+                >
+
+                    <form
+
+                        method="POST"
+
+                        action="{{ route('qa.audit.action-items.update', $audit->id) }}"
+
+                    >
+
+                        @csrf
+
+                        @method('PATCH')
+
+
+
+                        <label class="qa-action-label" for="qa-action-items-textarea">
+
+                            Action Items / QA Feedback / Coaching Notes
+
+                        </label>
+
+
+
+                        <textarea
+
+                            class="qa-action-textarea"
+
+                            id="qa-action-items-textarea"
+
+                            name="action_items"
+
+                            maxlength="10000"
+
+                            aria-describedby="qa-action-items-help"
+
+                        >{{ old('action_items', $audit->feedback ?? '') }}</textarea>
+
+
+
+                        <p class="qa-action-help" id="qa-action-items-help">
+
+                            This updates only the existing feedback/action-items notes. Audit scores and individual parameter ratings will remain unchanged.
+
+                        </p>
+
+
+
+                        <div class="qa-action-form-actions">
+
+                            <button type="submit" class="qa-action-save-button">
+
+                                Save Action Items
+
+                            </button>
+
+
+
+                            <button
+
+                                type="button"
+
+                                class="qa-action-cancel-button"
+
+                                onclick="document.getElementById('qa-action-items-editor').hidden = true; document.getElementById('qa-action-items-edit-button').hidden = false;"
+
+                            >
+
+                                Cancel
+
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </div>
+                @endif
+
+
+
+            </section>
+
+    </div>
 
 
 
