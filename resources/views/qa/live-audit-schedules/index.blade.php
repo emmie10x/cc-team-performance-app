@@ -540,6 +540,7 @@
 
     @else
 
+        @if(auth()->user()->canAccessPermission('qa.live_audit.manage'))
         <div class="las-card">
 
             <div class="las-card-head"><h2>New schedule batch</h2></div>
@@ -722,11 +723,13 @@
 
 
 
+        @endif
+
     <div class="las-card">
 
         <div class="las-card-head">
 
-            <h2>Your Live Audit schedule</h2>
+            <h2>Team Live Audit Schedule</h2>
 
             <span class="las-muted">Status refreshes automatically while this page is open.</span>
 
@@ -763,23 +766,20 @@
                             <td class="schedule-response-time">{{ $row->responded_at_label ?? '—' }}</td>
 
                             <td>
-
-                                @if ($row->status === 'scheduled' && empty($row->response_status) && empty($row->escalated_at))
-
-                                    <form method="POST" action="{{ route('qa.live-audit-schedules.escalate', $row->id) }}" onsubmit="return confirm('Escalate this unanswered Live Audit request to the assigned Admin/TL and Manager?')">
-
-                                        @csrf
-
-                                        <button type="submit" class="las-btn las-btn-danger">Escalate now</button>
-
-                                    </form>
-
-                                @else
-
-                                    <span class="las-muted">—</span>
-
-                                @endif
-
+                                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                                    @if(!empty($row->completed_audit_id))
+                                        <a class="las-btn las-btn-outline" href="{{ route('qa.audit.result', $row->completed_audit_id) }}">View result</a>
+                                    @elseif(auth()->user()->canAccessPermission('qa.audit.manage') && auth()->user()->canAccessPermission('qa.live_audit.manage') && !in_array($row->status, ['completed', 'cancelled'], true) && \Carbon\Carbon::parse($row->scheduled_start_at)->lte(now()))
+                                        <a class="las-btn las-btn-primary" href="{{ route('qa.audit.create', ['counsellor' => $row->counsellor_id, 'live_audit_request_id' => $row->id]) }}">Start Live Audit</a>
+                                    @elseif(auth()->user()->canAccessPermission('qa.live_audit.manage') && $row->status === 'scheduled' && empty($row->response_status) && empty($row->escalated_at))
+                                        <form method="POST" action="{{ route('qa.live-audit-schedules.escalate', $row->id) }}" onsubmit="return confirm('Escalate this unanswered Live Audit request to the assigned Admin/TL and Manager?')">
+                                            @csrf
+                                            <button type="submit" class="las-btn las-btn-danger">Escalate now</button>
+                                        </form>
+                                    @else
+                                        <span class="las-muted">Not yet due</span>
+                                    @endif
+                                </div>
                             </td>
 
                         </tr>

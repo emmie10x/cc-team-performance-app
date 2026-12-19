@@ -79,7 +79,7 @@ class QAAuditHistoryExport implements Export, WithMultipleSheets
         $query = DB::table('qa_audits')
             ->join('counsellors', 'counsellors.id', '=', 'qa_audits.counsellor_id')
             ->join('teams', 'teams.id', '=', 'qa_audits.team_id')
-            ->join('users', 'users.id', '=', 'qa_audits.qa_user_id')
+            ->leftJoin('users', 'users.id', '=', 'qa_audits.qa_user_id')
             ->whereIn('qa_audits.team_id', $this->accessibleTeamIds)
             ->whereBetween('qa_audits.audited_at', [
                 $this->periodStart,
@@ -98,7 +98,7 @@ class QAAuditHistoryExport implements Export, WithMultipleSheets
                 'qa_audits.feedback',
                 'counsellors.name as counsellor_name',
                 'teams.name as team_name',
-                'users.name as qa_name',
+                DB::raw("COALESCE(users.name, 'Former QA user') as qa_name"),
             ]);
 
         if ($this->selectedTeamId !== null && $this->selectedTeamId !== '') {
@@ -114,8 +114,19 @@ class QAAuditHistoryExport implements Export, WithMultipleSheets
         }
 
         $auditType = strtolower(trim((string) $this->selectedAuditType));
-        if (in_array($auditType, ['regular', 'live'], true)) {
-            $query->where('qa_audits.audit_type', $auditType);
+        if ($auditType === 'live') {
+            $query->where('qa_audits.audit_type', 'live');
+        } elseif ($auditType === 'regular') {
+            $query->where('qa_audits.audit_type', 'regular')
+                ->whereNotExists(static function ($subquery) {
+                    $subquery->selectRaw('1')->from('qa_extra_audit_requests as ear')
+                        ->whereColumn('ear.completed_audit_id', 'qa_audits.id');
+                });
+        } elseif ($auditType === 'extra') {
+            $query->whereExists(static function ($subquery) {
+                $subquery->selectRaw('1')->from('qa_extra_audit_requests as ear')
+                    ->whereColumn('ear.completed_audit_id', 'qa_audits.id');
+            });
         }
 
         $aqsStatus = strtolower(trim((string) $this->selectedAqsStatus));
@@ -131,6 +142,14 @@ class QAAuditHistoryExport implements Export, WithMultipleSheets
         if ($audits->isEmpty()) {
             return [];
         }
+
+        $extraAuditIds = DB::table('qa_extra_audit_requests')
+            ->whereNotNull('completed_audit_id')
+            ->whereIn('completed_audit_id', $audits->pluck('id')->all())
+            ->pluck('completed_audit_id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+        $extraAuditLookup = array_fill_keys($extraAuditIds, true);
 
         $auditIds = $audits->pluck('id')->map(static fn ($id): int => (int) $id)->all();
         $parametersByAudit = DB::table('qa_audit_parameters')
@@ -176,7 +195,7 @@ class QAAuditHistoryExport implements Export, WithMultipleSheets
                 (string) $audit->counsellor_name,
                 (string) $audit->team_name,
                 (string) $audit->qa_name,
-                $this->titleCase($audit->audit_type ?? ''),
+                $this->titleCase(isset($extraAuditLookup[(int) $audit->id]) ? 'extra' : ($audit->audit_type ?? '')),
                 $phone,
             ];
             foreach (range('A', 'H') as $code) {
@@ -193,7 +212,7 @@ class QAAuditHistoryExport implements Export, WithMultipleSheets
                 'counsellor_name' => (string) $audit->counsellor_name,
                 'team_name' => (string) $audit->team_name,
                 'qa_name' => (string) $audit->qa_name,
-                'audit_type' => strtolower((string) $audit->audit_type),
+                'audit_type' => isset($extraAuditLookup[(int) $audit->id]) ? 'extra' : strtolower((string) $audit->audit_type),
                 'phone' => $phone,
                 'phone_key' => $phoneDigits,
                 'audit_date' => $auditDate,

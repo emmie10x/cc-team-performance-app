@@ -1999,7 +1999,7 @@
 
             <div class="qa-summary-value">
 
-                {{ $isCompletedExtraAudit ? 'Extra Audit' : ucfirst($audit->audit_type ?? 'Regular') }}
+                {{ $isCompletedExtraAudit ? 'Extra Audit' : ucfirst(($audit->display_audit_type ?? $audit->audit_type) ?? 'Regular') }}
 
             </div>
 

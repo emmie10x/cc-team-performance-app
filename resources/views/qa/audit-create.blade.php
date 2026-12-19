@@ -6,6 +6,13 @@
 
     @section('content')
 
+    @if(isset($liveAuditRequest) && $liveAuditRequest)
+        <div style="margin:0 auto 14px;max-width:1180px;padding:11px 14px;border:1px solid #cfe0fb;border-radius:10px;background:#f1f6ff;color:#244d83;font-size:11px;">
+            <strong>Scheduled Live Audit</strong> · {{ \Carbon\Carbon::parse($liveAuditRequest->scheduled_start_at)->format('d M Y, h:i A') }}
+            – {{ \Carbon\Carbon::parse($liveAuditRequest->scheduled_end_at)->format('h:i A') }}
+        </div>
+    @endif
+
 
     <style>
 
@@ -1209,6 +1216,10 @@
 
             >
 
+        @endif
+
+        @if(isset($liveAuditRequest) && $liveAuditRequest)
+            <input type="hidden" name="live_audit_request_id" value="{{ $liveAuditRequest->id }}">
         @endif
 
 

@@ -43,7 +43,7 @@ class QALiveAuditScheduleController extends Controller
             ->leftJoin('users as qa', 'qa.id', '=', 'r.qa_user_id')
             ->leftJoin('qa_notifications as n', 'n.id', '=', 'r.notification_id')
             ->leftJoin('qa_notifications as rn', 'rn.id', '=', 'r.reminder_notification_id')
-            ->where('r.qa_user_id', $user->id)
+            ->whereIn('r.team_id', $teamIds)
             ->orderByRaw('CASE WHEN r.scheduled_start_at >= ? THEN 0 ELSE 1 END', [now()->toDateTimeString()])
             ->orderByRaw('CASE WHEN r.scheduled_start_at >= ? THEN r.scheduled_start_at END ASC', [now()->toDateTimeString()])
             ->orderByRaw('CASE WHEN r.scheduled_start_at < ? THEN r.scheduled_start_at END DESC', [now()->toDateTimeString()])
@@ -59,6 +59,7 @@ class QALiveAuditScheduleController extends Controller
                 'r.status',
                 'r.reminder_sent_at',
                 'r.escalated_at',
+                'r.completed_audit_id',
                 'r.created_at',
                 'c.name as counsellor_name',
                 't.name as team_name',
@@ -285,7 +286,7 @@ class QALiveAuditScheduleController extends Controller
         $rows = DB::table('qa_live_audit_requests as r')
             ->leftJoin('qa_notifications as n', 'n.id', '=', 'r.notification_id')
             ->leftJoin('qa_notifications as rn', 'rn.id', '=', 'r.reminder_notification_id')
-            ->where('r.qa_user_id', $user->id)
+            ->whereIn('r.team_id', $user->accessibleTeamIds())
             ->orderByDesc('r.id')
             ->limit(100)
             ->get([
@@ -293,6 +294,7 @@ class QALiveAuditScheduleController extends Controller
                 'r.status',
                 'r.reminder_sent_at',
                 'r.escalated_at',
+                'r.completed_audit_id',
                 DB::raw('COALESCE(n.response_status, rn.response_status) as response_status'),
                 DB::raw('COALESCE(n.responded_at, rn.responded_at) as responded_at'),
             ]);
@@ -322,18 +324,14 @@ class QALiveAuditScheduleController extends Controller
         $user = $request->user();
         abort_unless($user && $user->canAccessPermission('qa.live_audit.manage'), 403);
 
+        $teamIds = $user->accessibleTeamIds();
         $record = DB::table('qa_live_audit_requests')
             ->where('id', $liveAuditRequest)
-            ->where('qa_user_id', $user->id)
+            ->whereIn('team_id', $teamIds)
             ->first();
 
         if (! $record) {
             abort(404);
-        }
-
-        $teamIds = $user->accessibleTeamIds();
-        if (! in_array((int) $record->team_id, $teamIds, true)) {
-            abort(403);
         }
 
         if ($record->status !== 'scheduled' || $record->escalated_at !== null) {
@@ -482,6 +480,10 @@ $query = DB::table('qa_live_audit_alerts as a')
 
     private function statusLabel(object $row): array
     {
+        if (($row->completed_audit_id ?? null) !== null || ($row->status ?? null) === 'completed') {
+            return ['Completed', 'success'];
+        }
+
         $response = $row->response_status ?? null;
         $escalated = ($row->escalated_at ?? null) !== null || ($row->status ?? null) === 'escalated';
 

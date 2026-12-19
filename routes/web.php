@@ -185,6 +185,7 @@ Route::middleware(['auth'])->group(function () {
 
     )->name('qa.dashboard');
 
+
     Route::get(
 
         '/qa-dashboard/audit/{counsellor}',
@@ -430,6 +431,7 @@ Route::middleware(['auth', 'role:counsellor'])->group(function () {
     )->whereNumber('audit')
 
      ->name('counsellor.qa-reports.show');
+
 
 });
 

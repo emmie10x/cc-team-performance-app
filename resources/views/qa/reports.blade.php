@@ -4124,7 +4124,7 @@ body.qa-summary-modal-open { overflow: hidden; }
                                                 ? \Carbon\Carbon::parse($audit->audited_at)->format('d M Y, h:i A')
                                                 : '—' }}
                                         </td>
-                                        <td>{{ ucfirst(str_replace('_', ' ', (string) $audit->audit_type)) }}</td>
+                                        <td>{{ ucfirst(str_replace('_', ' ', (string) ($audit->display_audit_type ?? $audit->audit_type))) }}</td>
                                         <td>{{ $audit->qa_name ?? '—' }}</td>
                                         <td>{{ $audit->aqs_percentage !== null ? $audit->aqs_percentage . '%' : '—' }}</td>
                                         <td>
@@ -4703,7 +4703,7 @@ body.qa-summary-modal-open { overflow: hidden; }
 
 
 
-                                                                        $audit->audit_type
+                                                                        ($audit->display_audit_type ?? $audit->audit_type)
 
 
 

@@ -1746,6 +1746,13 @@
 
                     </option>
 
+                    <option
+                        value="extra"
+                        {{ $selectedAuditType === 'extra' ? 'selected' : '' }}
+                    >
+                        Extra
+                    </option>
+
 
 
                 </select>
@@ -2330,7 +2337,7 @@
 
                                 <span class="qa-history-type">
 
-                                    {{ ucfirst($audit->audit_type ?? 'regular') }}
+                                    {{ ucfirst($audit->display_audit_type ?? $audit->audit_type ?? 'regular') }}
 
                                 </span>
 
