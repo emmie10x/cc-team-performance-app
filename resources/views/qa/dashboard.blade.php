@@ -110,24 +110,59 @@
     z-index: 2;
 }
 
-.qa-dashboard-header a[href*="audit/history"] {
-    min-height: 36px !important;
-    padding: 0 12px !important;
-    border: 1px solid rgba(255, 255, 255, .28) !important;
-    border-radius: 8px !important;
-    background: rgba(255, 255, 255, .11) !important;
-    color: #f4f8ff !important;
-    font-size: 10px !important;
-    font-weight: 500 !important;
-    text-decoration: none;
-    box-shadow: none;
-    transition: background .18s ease, border-color .18s ease;
+.qa-header-action {
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:0 12px;
+    border:1px solid rgba(255,255,255,.28);border-radius:8px;background:rgba(255,255,255,.11);
+    color:#f4f8ff;font-size:10px;font-weight:500;text-decoration:none;white-space:nowrap;
+    transition:background .16s ease,border-color .16s ease,transform .16s ease;
 }
+.qa-header-action:hover {background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.48);color:#fff;transform:translateY(-1px)}
+.qa-kpi-card--coverage::before {background:linear-gradient(90deg,#0f9f78,#6ee7b7)}
+.qa-kpi-card--live::before {background:linear-gradient(90deg,#2563eb,#93c5fd)}
+.qa-kpi-link {color:inherit;text-decoration:none}
+.qa-control-card {overflow:hidden;margin:0 0 16px;border:1px solid #dfe8f5;border-radius:14px;background:#fff;box-shadow:0 5px 16px rgba(27,48,87,.04)}
+.qa-control-table {width:100%;min-width:850px;border-collapse:collapse;font-size:10px}
+.qa-control-table th {padding:11px 13px;background:linear-gradient(110deg,#edf4ff,#f6f9ff);color:#647d9e;font-size:8px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;text-align:left;white-space:nowrap}
+.qa-control-table td {padding:11px 13px;border-top:1px solid #edf2f8;color:#405572;vertical-align:middle}
+.qa-control-table tbody tr:nth-child(even){background:#f9fbff}
+.qa-control-actions {display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.qa-control-button {display:inline-flex;align-items:center;justify-content:center;min-height:29px;padding:0 9px;border:1px solid #c9dcff;border-radius:7px;background:#eff5ff;color:#2458c6;font-size:9px;font-weight:500;text-decoration:none;white-space:nowrap}
+.qa-control-button:hover{background:#e4efff;color:#1d4ed8}
+.qa-gauge-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 16px}
+.qa-gauge-card {display:flex;align-items:center;gap:14px;padding:13px 16px;border:1px solid #dfe8f5;border-radius:13px;background:linear-gradient(110deg,#f4f8ff,#fff);box-shadow:0 4px 13px rgba(37,99,235,.035)}
+.qa-gauge-ring {width:64px;height:64px;flex:0 0 64px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--gauge-color) 0 calc(var(--gauge-value)*1%),#e7edf5 calc(var(--gauge-value)*1%) 100%);position:relative}
+.qa-gauge-ring::before {content:'';position:absolute;inset:7px;border-radius:50%;background:#fff}
+.qa-gauge-value {position:relative;z-index:1;color:#173b75;font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
+.qa-gauge-title {color:#244567;font-size:11px;font-weight:500}
+.qa-gauge-note {margin-top:3px;color:#8193ad;font-size:9px;line-height:1.45}
+.qa-coverage-note {margin:0 0 11px;padding:8px 11px;border:1px solid #dce7f7;border-radius:8px;background:#f6f9ff;color:#6c809b;font-size:9px;line-height:1.5}
+.qa-coverage-cell {min-width:105px}
+.qa-coverage-bar {height:6px;overflow:hidden;margin-top:5px;border-radius:999px;background:#e9eff7}
+.qa-coverage-bar span {display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#2563eb,#34a3e9)}
+.qa-small-muted {color:#8193ad;font-size:9px}
+.qa-quality-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:0 0 16px}
+.qa-quality-card{background:#fff;border:1px solid #dfe8f5;border-radius:14px;overflow:hidden;box-shadow:0 4px 14px rgba(15,38,67,.035)}
+.qa-quality-card-head{padding:13px 15px;border-bottom:1px solid #e8eef7;background:linear-gradient(100deg,#f2f7ff,#fff)}
+.qa-quality-card-title{margin:0;color:#1c3d66;font-size:12px;font-weight:500}
+.qa-quality-card-note{margin-top:4px;color:#8193ad;font-size:9px;line-height:1.45}
+.qa-quality-card-body{padding:14px 15px}
+.qa-quality-row{display:grid;grid-template-columns:minmax(110px,1fr) 2fr 48px;align-items:center;gap:9px;margin:0 0 11px;color:#52677f;font-size:10px}
+.qa-quality-track{height:7px;background:#edf2f8;border-radius:999px;overflow:hidden}
+.qa-quality-track span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#2563eb,#60a5fa)}
+.qa-rag-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.qa-rag-count{padding:11px;border-radius:9px;background:#f7f9fc}
+.qa-rag-count strong{display:block;font-size:19px;font-weight:500;font-variant-numeric:tabular-nums}
+.qa-rag-count span{font-size:9px;color:#718096}
+.qa-rag-green strong{color:#15803d}.qa-rag-amber strong{color:#a16207}.qa-rag-red strong{color:#b91c1c}
+.qa-quality-team-table{width:100%;border-collapse:collapse;font-size:10px}
+.qa-quality-team-table td{padding:8px 0;border-bottom:1px solid #eef2f7;color:#53677f}
+.qa-quality-team-table tr:last-child td{border-bottom:0}
+.qa-analytics-empty{color:#8a9bb0;font-size:10px;padding:12px 0}
+@media(max-width:760px){.qa-quality-grid{grid-template-columns:1fr}}
 
-.qa-dashboard-header a[href*="audit/history"]:hover {
-    border-color: rgba(255, 255, 255, .48) !important;
-    background: rgba(255, 255, 255, .19) !important;
-}
+@media(max-width:1050px){.qa-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.qa-gauge-grid{grid-template-columns:1fr}.qa-dashboard-header > div:last-child{justify-content:flex-start!important}}
+@media(max-width:560px){.qa-kpis{grid-template-columns:1fr}.qa-header-action{flex:1 1 auto}}
 
 .qa-role-badge {
     display: inline-flex;
@@ -269,7 +304,7 @@
 /* KPI cards — same soft blue treatment as the main dashboards. */
 .qa-kpis {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px;
     margin: 0 0 18px;
 }
@@ -586,7 +621,7 @@ body.qa-detail-modal-open { overflow: hidden; }
 
 .qa-table {
     width: 100%;
-    min-width: 760px;
+    min-width: 1060px;
     border-collapse: separate;
     border-spacing: 0;
     color: #405572;
@@ -937,22 +972,14 @@ body.qa-detail-modal-open { overflow: hidden; }
             </p>
         </div>
 
-        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-
+        <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
             @include('application-rules.partials.shortcut', ['appearance' => 'dark'])
-
-            <a
-                href="{{ route('qa.audit.history') }}"
-                style="display:inline-flex; align-items:center; justify-content:center; min-height:38px; padding:0 13px; border:1px solid #dbe3ec; border-radius:9px; background:#ffffff; color:#334155; font-size:10px; font-weight:500; text-decoration:none; white-space:nowrap;"
-            >
-                📋 Audit History
-            </a>
-
-            <div class="qa-role-badge">
-                <span class="qa-role-dot"></span>
-                QA
-            </div>
-
+            @if(auth()->user()->canAccessPermission('qa.audit.export'))
+                <a href="{{ route('qa.audit.history.export', request()->query()) }}" class="qa-header-action" title="Download filtered QA audit report" aria-label="Download QA Excel report">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg> Excel
+                </a>
+            @endif
+            <div class="qa-role-badge"><span class="qa-role-dot"></span>QA</div>
         </div>
 
     </div>
@@ -1037,9 +1064,11 @@ body.qa-detail-modal-open { overflow: hidden; }
                     <label for="qa-coverage" class="qa-filter-label">Audit Coverage</label>
 
                     <select id="qa-coverage" name="coverage" class="qa-filter-select">
-                        <option value="all" @selected($selectedCoverage === 'all')>All</option>
-                        <option value="pending" @selected($selectedCoverage === 'pending')>Pending</option>
+                        <option value="all" @selected($selectedCoverage === 'all')>All Counsellors</option>
                         <option value="audited" @selected($selectedCoverage === 'audited')>Audited</option>
+                        <option value="pending" @selected($selectedCoverage === 'pending')>No Audit Yet</option>
+                        <option value="due" @selected($selectedCoverage === 'due')>Due This Week</option>
+                        <option value="overdue" @selected($selectedCoverage === 'overdue')>Overdue</option>
                     </select>
                 </div>
 
@@ -1063,6 +1092,7 @@ body.qa-detail-modal-open { overflow: hidden; }
                         <option value="all" @selected($selectedAuditType === 'all')>All</option>
                         <option value="regular" @selected($selectedAuditType === 'regular')>Regular</option>
                         <option value="live" @selected($selectedAuditType === 'live')>Live</option>
+                        <option value="extra" @selected($selectedAuditType === 'extra')>Extra</option>
                     </select>
                 </div>
 
@@ -1105,6 +1135,9 @@ body.qa-detail-modal-open { overflow: hidden; }
             </div>
 
         </form>
+        @if(!empty($customRangeMessage))
+            <div style="margin-top:9px;color:#b54708;font-size:10px;">{{ $customRangeMessage }}</div>
+        @endif
 
     </section>
 
@@ -1137,7 +1170,7 @@ body.qa-detail-modal-open { overflow: hidden; }
             aria-haspopup="dialog"
             aria-controls="qa-detail-modal"
         >
-            <div class="qa-kpi-label">Weekly Audits</div>
+            <div class="qa-kpi-label">Audits in Period</div>
             <div class="qa-kpi-value">{{ $auditsInPeriod }}</div>
             <div class="qa-kpi-note">
                 {{ $auditPeriodLabel }}
@@ -1152,7 +1185,7 @@ body.qa-detail-modal-open { overflow: hidden; }
             aria-haspopup="dialog"
             aria-controls="qa-detail-modal"
         >
-            <div class="qa-kpi-label">Audits Passed</div>
+            <div class="qa-kpi-label">Green Audits</div>
             <div class="qa-kpi-value">{{ $auditsPassed }}</div>
             <div class="qa-kpi-note">
                 Based on AQS status
@@ -1174,6 +1207,29 @@ body.qa-detail-modal-open { overflow: hidden; }
             </div>
         </button>
 
+        <a href="#qa-counsellor-tracking" class="qa-kpi-card qa-kpi-link qa-kpi-card--coverage">
+            <div class="qa-kpi-label">Weekly Coverage</div>
+            <div class="qa-kpi-value">{{ number_format($coveragePercentage, 1) }}%</div>
+            <div class="qa-kpi-note">All completed audit types · {{ $coverageAchieved }}/{{ $coverageRequired }} Counsellor-weeks</div>
+        </a>
+
+        <a href="#qa-live-audit-control" class="qa-kpi-card qa-kpi-link qa-kpi-card--live">
+            <div class="qa-kpi-label">Live Audit Queue</div>
+            <div class="qa-kpi-value">{{ $liveAuditQueueCount }}</div>
+            <div class="qa-kpi-note">Open schedules across permitted teams</div>
+        </a>
+
+    </div>
+
+    <div class="qa-gauge-grid" id="qa-quality-health">
+        <div class="qa-gauge-card">
+            <div class="qa-gauge-ring" style="--gauge-value:{{ min(100, max(0, $coveragePercentage)) }};--gauge-color:#15966a"><span class="qa-gauge-value">{{ number_format($coveragePercentage, 1) }}%</span></div>
+            <div><div class="qa-gauge-title">Weekly Audit Coverage</div><div class="qa-gauge-note">{{ $coverageAchieved }} of {{ $coverageRequired }} Counsellor-week targets covered. Regular, Live and Extra audits count once per week.</div></div>
+        </div>
+        <div class="qa-gauge-card">
+            <div class="qa-gauge-ring" style="--gauge-value:{{ min(100, max(0, (float) ($averageAqs ?? 0))) }};--gauge-color:#3569dc"><span class="qa-gauge-value">{{ $averageAqs !== null ? $averageAqs.'%' : '—' }}</span></div>
+            <div><div class="qa-gauge-title">Average AQS</div><div class="qa-gauge-note">Selected reporting period and audit-type filter. Existing eight-parameter scoring remains unchanged.</div></div>
+        </div>
     </div>
 
     {{-- =========================================================
@@ -1217,7 +1273,7 @@ body.qa-detail-modal-open { overflow: hidden; }
                     <div class="qa-detail-summary">
                         <div>
                             <div class="qa-detail-summary-kicker">Daily activity</div>
-                            <span class="qa-detail-summary-label">Total audits recorded today</span>
+                            <span class="qa-detail-summary-label">Total audits recorded today · selected team and Counsellor</span>
                         </div>
                         <span class="qa-detail-summary-value">{{ $auditsToday }}</span>
                     </div>
@@ -1326,7 +1382,7 @@ body.qa-detail-modal-open { overflow: hidden; }
                 <div class="qa-detail-panel qa-detail-panel--passed" data-qa-panel="passed" hidden>
 
                     <div class="qa-detail-summary">
-                        <span class="qa-detail-summary-label">Audits Passed</span>
+                        <span class="qa-detail-summary-label">Green Audits</span>
                         <span class="qa-detail-summary-value">{{ $auditsPassed }}</span>
                     </div>
 
@@ -1490,17 +1546,130 @@ body.qa-detail-modal-open { overflow: hidden; }
     </div>
 
     {{-- =========================================================
+         LIVE AUDIT CONTROL TOWER
+    ========================================================== --}}
+    <section class="qa-control-card" id="qa-live-audit-control">
+        <div class="qa-card-header">
+            <div>
+                <h2 class="qa-card-title">Live Audit Control Tower</h2>
+                <div class="qa-card-caption">Open scheduled audits, Counsellor responses and completion actions across your permitted teams.</div>
+            </div>
+            @if(auth()->user()->canAccessPermission('qa.live_audit.manage'))
+                <a href="{{ route('qa.live-audit-schedules.index') }}" class="qa-control-button">Manage schedules</a>
+            @endif
+        </div>
+        <div class="qa-table-wrap">
+            <table class="qa-control-table">
+                <thead><tr><th>Counsellor</th><th>Team</th><th>Scheduled slot</th><th>QA owner</th><th>Response</th><th>Schedule</th><th>Action</th></tr></thead>
+                <tbody>
+                @forelse($liveAuditQueue as $liveRequest)
+                    <tr>
+                        <td><strong>{{ $liveRequest->counsellor_name }}</strong></td>
+                        <td>{{ $liveRequest->team_name }}</td>
+                        <td>{{ $liveRequest->scheduled_start_label }}<div class="qa-small-muted">Ends {{ $liveRequest->scheduled_end_label }}</div></td>
+                        <td>{{ $liveRequest->qa_name ?? 'Former QA user' }}</td>
+                        <td><span class="qa-status qa-status-{{ $liveRequest->response_class === 'success' ? 'green' : ($liveRequest->response_class === 'danger' ? 'red' : ($liveRequest->response_class === 'warning' ? 'amber' : 'pending')) }}">{{ $liveRequest->response_label }}</span></td>
+                        <td>{{ ucfirst(str_replace('_', ' ', (string) $liveRequest->status)) }}</td>
+                        <td><div class="qa-control-actions">
+                            @if(!empty($liveRequest->completed_audit_id))
+                                <a class="qa-control-button" href="{{ route('qa.audit.result', $liveRequest->completed_audit_id) }}">View result</a>
+                            @elseif($liveRequest->can_start)
+                                <a class="qa-control-button" href="{{ route('qa.audit.create', ['counsellor' => $liveRequest->counsellor_id, 'live_audit_request_id' => $liveRequest->id]) }}">Start Live Audit</a>
+                            @else
+                                <span class="qa-small-muted">Not yet due</span>
+                            @endif
+                        </div></td>
+                    </tr>
+                @empty
+                    <tr><td colspan="7" class="qa-empty-text" style="text-align:center;padding:22px;">No open Live Audit schedules are currently available for the selected team and Counsellor filters.</td></tr>
+                @endforelse
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    {{-- =========================================================
+         QUALITY INTELLIGENCE
+    ========================================================== --}}
+    <section class="qa-quality-grid" id="qa-quality-intelligence">
+        <div class="qa-quality-card">
+            <div class="qa-quality-card-head">
+                <h2 class="qa-quality-card-title">AQS Trend</h2>
+                <div class="qa-quality-card-note">Weekly average quality score · current filters</div>
+            </div>
+            <div class="qa-quality-card-body">
+                @forelse($aqsTrend as $trend)
+                    <div class="qa-quality-row">
+                        <span>{{ $trend['week'] }}</span>
+                        <div class="qa-quality-track"><span style="width:{{ min(100,max(0,$trend['average'])) }}%"></span></div>
+                        <strong>{{ number_format($trend['average'],1) }}%</strong>
+                    </div>
+                @empty
+                    <div class="qa-analytics-empty">No scored audits in the selected period.</div>
+                @endforelse
+            </div>
+        </div>
+        <div class="qa-quality-card">
+            <div class="qa-quality-card-head">
+                <h2 class="qa-quality-card-title">Parameter Failure Analysis</h2>
+                <div class="qa-quality-card-note">Failure rate excludes NA ratings from the denominator.</div>
+            </div>
+            <div class="qa-quality-card-body">
+                @forelse($parameterFailureAnalysis as $parameter)
+                    <div class="qa-quality-row">
+                        <span title="{{ $parameter->parameter_name }}">{{ $parameter->parameter_code }} · {{ \Illuminate\Support\Str::limit($parameter->parameter_name, 22) }}</span>
+                        <div class="qa-quality-track"><span style="width:{{ min(100,max(0,$parameter->failure_rate)) }}%;background:linear-gradient(90deg,#dc6b55,#efaa74)"></span></div>
+                        <strong>{{ number_format($parameter->failure_rate,1) }}%</strong>
+                    </div>
+                @empty
+                    <div class="qa-analytics-empty">No parameter ratings are available for this period.</div>
+                @endforelse
+            </div>
+        </div>
+        <div class="qa-quality-card">
+            <div class="qa-quality-card-head">
+                <h2 class="qa-quality-card-title">RAG Distribution</h2>
+                <div class="qa-quality-card-note">Audit result distribution for the selected period.</div>
+            </div>
+            <div class="qa-quality-card-body">
+                <div class="qa-rag-counts">
+                    <div class="qa-rag-count qa-rag-green"><strong>{{ $ragDistribution['green'] }}</strong><span>Green</span></div>
+                    <div class="qa-rag-count qa-rag-amber"><strong>{{ $ragDistribution['amber'] }}</strong><span>Amber</span></div>
+                    <div class="qa-rag-count qa-rag-red"><strong>{{ $ragDistribution['red'] }}</strong><span>Red</span></div>
+                </div>
+            </div>
+        </div>
+        <div class="qa-quality-card">
+            <div class="qa-quality-card-head">
+                <h2 class="qa-quality-card-title">Team Quality Comparison</h2>
+                <div class="qa-quality-card-note">Average AQS by team · selected period</div>
+            </div>
+            <div class="qa-quality-card-body">
+                @forelse($teamQualityComparison as $teamQuality)
+                    <div class="qa-quality-row">
+                        <span>{{ \Illuminate\Support\Str::limit($teamQuality['team_name'], 24) }}</span>
+                        <div class="qa-quality-track"><span style="width:{{ min(100,max(0,$teamQuality['average_aqs'])) }}%"></span></div>
+                        <strong>{{ number_format($teamQuality['average_aqs'],1) }}%</strong>
+                    </div>
+                @empty
+                    <div class="qa-analytics-empty">No team audit data for this period.</div>
+                @endforelse
+            </div>
+        </div>
+    </section>
+
+    {{-- =========================================================
          COUNSELLOR AUDIT TRACKING
     ========================================================== --}}
 
-    <section class="qa-main-card">
+    <section class="qa-main-card" id="qa-counsellor-tracking">
 
         <div class="qa-card-header">
             <div>
                 <h2 class="qa-card-title">Counsellor Audit Tracking</h2>
 
                 <div class="qa-card-caption">
-                    Weekly audit coverage and latest quality status.
+                    Weekly target coverage counts every completed Regular, Scheduled Live and Extra Audit. Multiple audits in one week count as one covered week.
                 </div>
             </div>
         </div>
@@ -1513,9 +1682,11 @@ body.qa-detail-modal-open { overflow: hidden; }
                     <tr>
                         <th>Counsellor</th>
                         <th>Team</th>
-                        <th>Audits in Period</th>
+                        <th>Completed</th>
+                        <th>Audit Mix (R / L / E)</th>
+                        <th>Weekly Coverage</th>
                         <th>Latest AQS</th>
-                        <th>Status</th>
+                        <th>Quality</th>
                         <th>Last Audit</th>
                         <th>Actions</th>
                     </tr>
@@ -1526,11 +1697,10 @@ body.qa-detail-modal-open { overflow: hidden; }
 
                         @php
                             $stats = $counsellorAuditStats[$counsellor->id] ?? [
-                                'audit_count' => 0,
-                                'latest_aqs' => null,
-                                'status' => null,
-                                'last_audit' => null,
-                                'latest_audit_id' => null,
+                                'audit_count' => 0, 'total_completed_audits' => 0,
+                                'regular_count' => 0, 'live_count' => 0, 'extra_count' => 0,
+                                'latest_aqs' => null, 'status' => null, 'last_audit' => null, 'latest_audit_id' => null,
+                                'covered_weeks' => 0, 'required_weeks' => 0, 'coverage_percentage' => 0, 'coverage_status' => 'pending',
                             ];
                         @endphp
 
@@ -1544,18 +1714,21 @@ body.qa-detail-modal-open { overflow: hidden; }
                             {{-- Team --}}
                             <td>{{ $counsellor->team?->name ?? '—' }}</td>
 
-                            {{-- Audits in Period --}}
-                            <td>{{ $stats['audit_count'] }}</td>
+                            {{-- Completed audit records: all audit types count once per unique QA audit record. --}}
+                            <td>{{ $stats['total_completed_audits'] }}</td>
 
-                            {{-- Latest AQS --}}
-                            <td>
-                                {{ $stats['latest_aqs'] !== null
-                                    ? $stats['latest_aqs'] . '%'
-                                    : '—'
-                                }}
+                            <td><span class="qa-small-muted">R {{ $stats['regular_count'] }} · L {{ $stats['live_count'] }} · E {{ $stats['extra_count'] }}</span></td>
+
+                            <td class="qa-coverage-cell">
+                                <strong>{{ $stats['covered_weeks'] }}/{{ $stats['required_weeks'] }}</strong>
+                                <span class="qa-small-muted">{{ number_format($stats['coverage_percentage'], 1) }}%</span>
+                                <div class="qa-coverage-bar"><span style="width:{{ min(100, max(0, $stats['coverage_percentage'])) }}%"></span></div>
                             </td>
 
-                            {{-- Status --}}
+                            {{-- Latest AQS --}}
+                            <td>{{ $stats['latest_aqs'] !== null ? $stats['latest_aqs'] . '%' : '—' }}</td>
+
+                            {{-- Latest quality status and weekly compliance --}}
                             <td>
                                 @if($stats['status'] === 'green')
                                     <span class="qa-status qa-status-green">Green</span>
@@ -1564,8 +1737,9 @@ body.qa-detail-modal-open { overflow: hidden; }
                                 @elseif($stats['status'] === 'red')
                                     <span class="qa-status qa-status-red">Red</span>
                                 @else
-                                    <span class="qa-status qa-status-pending">Pending Audit</span>
+                                    <span class="qa-status qa-status-pending">No AQS</span>
                                 @endif
+                                <div class="qa-small-muted">{{ ucfirst(str_replace('_', ' ', $stats['coverage_status'])) }}</div>
                             </td>
 
                             {{-- Last Audit --}}
@@ -1589,12 +1763,14 @@ body.qa-detail-modal-open { overflow: hidden; }
                                         </a>
                                     @endif
 
+                                    @if(auth()->user()->canAccessPermission('qa.audit.manage'))
                                     <a
                                         href="{{ route('qa.audit.create', $counsellor) }}"
                                         style="display:inline-flex; align-items:center; justify-content:center; min-height:32px; padding:0 11px; border:1px solid #2563eb; border-radius:8px; background:#eff6ff; color:#1d4ed8; font-size:10px; font-weight:500; text-decoration:none; white-space:nowrap;"
                                     >
                                         Start Audit
                                     </a>
+                                    @endif
 
                                 </div>
                             </td>
@@ -1603,7 +1779,7 @@ body.qa-detail-modal-open { overflow: hidden; }
 
                     @empty
                         <tr>
-                            <td colspan="7">
+                            <td colspan="9">
                                 <div class="qa-empty">
                                     <div class="qa-empty-icon">QA</div>
 
@@ -1682,7 +1858,7 @@ body.qa-detail-modal-open { overflow: hidden; }
 
                 <div class="qa-info-row">
                     <span class="qa-info-label">Live Audit</span>
-                    <span class="qa-info-value">Optional</span>
+                    <span class="qa-info-value">Counts when completed</span>
                 </div>
 
             </div>
@@ -1847,8 +2023,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const detailTitles = {
         today: 'Audits Today',
-        weekly: 'Weekly Audits',
-        passed: 'Audits Passed',
+        weekly: 'Audits in Period',
+        passed: 'Green Audits',
         average: 'Average AQS'
     };
 

@@ -394,7 +394,8 @@
 
                         $needsResponse =
                             $notification->status === 'unread'
-                            && ! $hasResponded;
+                            && ! $hasResponded
+                            && in_array($type, ['live_audit', 'live_audit_reminder', 'extra_qa_audit'], true);
 
                         $responseLabel = match (
                             strtolower((string) $notification->response_status)
@@ -442,7 +443,6 @@
                         </div>
 
                         <div class="cn-message">{{ $notification->message }}</div>
-
                         <div class="cn-meta">
                             <span>
                                 Received:

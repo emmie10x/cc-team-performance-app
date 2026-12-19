@@ -181,7 +181,7 @@ class QAReportExport implements Export, WithMultipleSheets
                 (string) ($audit->counsellor_name ?? '—'),
                 (string) ($audit->team_name ?? '—'),
                 (string) ($audit->qa_name ?? '—'),
-                $this->titleCase((string) ($audit->audit_type ?? '')),
+                $this->titleCase((string) ($audit->display_audit_type ?? $audit->audit_type ?? '')),
                 $phone !== '' ? $phone : null,
             ];
             foreach (range('A', 'H') as $code) {
@@ -202,7 +202,7 @@ class QAReportExport implements Export, WithMultipleSheets
                 'counsellor_name' => (string) ($audit->counsellor_name ?? '—'),
                 'team_name' => (string) ($audit->team_name ?? '—'),
                 'qa_name' => trim((string) ($audit->qa_name ?? '')),
-                'audit_type' => strtolower(trim((string) ($audit->audit_type ?? ''))),
+                'audit_type' => strtolower(trim((string) ($audit->display_audit_type ?? $audit->audit_type ?? ''))),
                 'phone' => $phone,
                 'phone_key' => $phoneKey,
                 'audit_date' => $date,

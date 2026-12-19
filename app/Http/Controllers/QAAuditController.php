@@ -69,8 +69,7 @@ class QAAuditController extends Controller
 
         $user = $request->user();
 
-
-
+        abort_unless($user && $user->canAccessPermission('qa.audit.manage'), 403);
 
         $teamIds = $user->accessibleTeamIds();
 
@@ -96,6 +95,25 @@ class QAAuditController extends Controller
         }
 
 
+        $liveAuditRequest = null;
+        $liveAuditRequestId = (int) $request->query('live_audit_request_id', 0);
+        if ($liveAuditRequestId > 0) {
+            abort_unless($user->canAccessPermission('qa.live_audit.manage'), 403);
+            $liveAuditRequest = DB::table('qa_live_audit_requests')
+                ->where('id', $liveAuditRequestId)
+                ->where('counsellor_id', $counsellor->id)
+                ->where('team_id', $counsellor->team_id)
+                ->whereNull('completed_audit_id')
+                ->whereNotIn('status', ['completed', 'cancelled'])
+                ->first();
+            if (! $liveAuditRequest) {
+                abort(404, 'This Live Audit schedule is no longer available for completion.');
+            }
+            if (Carbon::parse($liveAuditRequest->scheduled_start_at)->gt(now())) {
+                abort(403, 'This Live Audit cannot be started before its scheduled time.');
+            }
+        }
+
         $latestDeskCall = DB::table('qa_notifications')
             ->where('counsellor_id', $counsellor->id)
             ->where('sent_by', $user->id)
@@ -107,6 +125,7 @@ class QAAuditController extends Controller
             'counsellor' => $counsellor->load('team'),
             'isExtraAudit' => false,
             'extraAuditRequest' => null,
+            'liveAuditRequest' => $liveAuditRequest,
             'latestDeskCall' => $latestDeskCall,
         ]);
 
@@ -149,8 +168,7 @@ class QAAuditController extends Controller
 
         $user = $request->user();
 
-
-
+        abort_unless($user && $user->canAccessPermission('qa.audit.manage'), 403);
 
         $teamIds = $user->accessibleTeamIds();
 
@@ -214,6 +232,7 @@ class QAAuditController extends Controller
             'counsellor' => $counsellor->load('team'),
             'isExtraAudit' => true,
             'extraAuditRequest' => $requestRecord,
+            'liveAuditRequest' => null,
             'latestDeskCall' => $latestDeskCall,
         ]);
 
@@ -797,8 +816,6 @@ class QAAuditController extends Controller
 
             $teamIds = DB::table('teams')
 
-                ->where('is_active', true)
-
                 ->orderBy('name')
 
                 ->pluck('id')
@@ -838,6 +855,10 @@ class QAAuditController extends Controller
 
         }
 
+        $isExtraAudit = DB::table('qa_extra_audit_requests')
+            ->where('completed_audit_id', (int) $auditRecord->id)
+            ->exists();
+        $auditRecord->display_audit_type = $isExtraAudit ? 'extra' : (string) ($auditRecord->audit_type ?? 'regular');
 
         $counsellor = DB::table('counsellors')
 
@@ -1319,6 +1340,7 @@ class QAAuditController extends Controller
 
 
         $user = $request->user();
+        abort_unless($user && $user->canAccessPermission('qa.audit.manage'), 403);
 
 
         /*
@@ -1488,14 +1510,13 @@ class QAAuditController extends Controller
 
 
         $rules['extra_audit_request_id'] = [
-
-
             'nullable',
-
-
             'integer',
+        ];
 
-
+        $rules['live_audit_request_id'] = [
+            'nullable',
+            'integer',
         ];
 
 
@@ -1621,6 +1642,27 @@ class QAAuditController extends Controller
 
         }
 
+
+        $liveAuditRequestRecord = null;
+        if (! empty($validated['live_audit_request_id'])) {
+            abort_unless($user->canAccessPermission('qa.live_audit.manage'), 403);
+            if ($extraAuditRequestRecord) {
+                abort(422, 'A completed audit cannot be both an Extra Audit and a scheduled Live Audit.');
+            }
+            $liveAuditRequestRecord = DB::table('qa_live_audit_requests')
+                ->where('id', (int) $validated['live_audit_request_id'])
+                ->where('counsellor_id', $counsellor->id)
+                ->where('team_id', $counsellor->team_id)
+                ->whereNull('completed_audit_id')
+                ->whereNotIn('status', ['completed', 'cancelled'])
+                ->first();
+            if (! $liveAuditRequestRecord) {
+                abort(404, 'This Live Audit schedule is no longer available for completion.');
+            }
+            if (Carbon::parse($liveAuditRequestRecord->scheduled_start_at)->gt($auditTimestamp)) {
+                abort(403, 'This Live Audit cannot be completed before its scheduled time.');
+            }
+        }
 
         /*
 
@@ -1791,7 +1833,7 @@ class QAAuditController extends Controller
 
 
             $extraAuditRequestRecord,
-
+            $liveAuditRequestRecord,
 
             $callDate,
 
@@ -1817,7 +1859,7 @@ class QAAuditController extends Controller
                 'qa_user_id' => $user->id,
 
 
-                'audit_type' => 'regular',
+                'audit_type' => $liveAuditRequestRecord ? 'live' : 'regular',
 
 
                 'phone_number' => $validated['phone_number'],
@@ -1915,12 +1957,41 @@ class QAAuditController extends Controller
 
             }
 
+            if ($liveAuditRequestRecord) {
+                $lockedLiveRequest = DB::table('qa_live_audit_requests')
+                    ->where('id', $liveAuditRequestRecord->id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $lockedLiveRequest
+                    || (int) $lockedLiveRequest->counsellor_id !== (int) $counsellor->id
+                    || (int) $lockedLiveRequest->team_id !== (int) $counsellor->team_id
+                    || $lockedLiveRequest->completed_audit_id !== null
+                    || in_array($lockedLiveRequest->status, ['completed', 'cancelled'], true)
+                    || Carbon::parse($lockedLiveRequest->scheduled_start_at)->gt($auditTimestamp)) {
+                    abort(409, 'This Live Audit schedule was already completed or is not yet due. Please refresh the schedule list.');
+                }
+
+                DB::table('qa_live_audit_requests')
+                    ->where('id', $lockedLiveRequest->id)
+                    ->update([
+                        'completed_audit_id' => $auditId,
+                        'status' => 'completed',
+                        'updated_at' => $auditTimestamp,
+                    ]);
+            }
 
             return $auditId;
 
 
         });
 
+
+        if ($liveAuditRequestRecord) {
+            return redirect()
+                ->route('qa.audit.result', $auditId)
+                ->with('live_audit_success', "Scheduled Live Audit completed and linked successfully. AQS: {$aqsPercentage}%.");
+        }
 
         if ($extraAuditRequestRecord) {
 
@@ -2872,17 +2943,10 @@ class QAAuditController extends Controller
 
 
         $allowedAuditTypes = [
-
-
             'all',
-
-
             'regular',
-
-
             'live',
-
-
+            'extra',
         ];
 
 
@@ -3234,21 +3298,11 @@ class QAAuditController extends Controller
             )
 
 
-            ->join(
-
-
+            ->leftJoin(
                 'users',
-
-
                 'users.id',
-
-
                 '=',
-
-
                 'qa_audits.qa_user_id'
-
-
             )
 
 
@@ -3327,7 +3381,7 @@ class QAAuditController extends Controller
                 'teams.name as team_name',
 
 
-                'users.name as qa_name',
+                DB::raw("COALESCE(users.name, 'Former QA user') as qa_name"),
 
 
             ]);
@@ -3453,21 +3507,21 @@ class QAAuditController extends Controller
         */
 
 
-        if ($selectedAuditType !== 'all') {
-
-
-            $query->where(
-
-
-                'qa_audits.audit_type',
-
-
-                $selectedAuditType
-
-
-            );
-
-
+        if ($selectedAuditType === 'live') {
+            $query->where('qa_audits.audit_type', 'live');
+        } elseif ($selectedAuditType === 'regular') {
+            $query->where('qa_audits.audit_type', 'regular')
+                ->whereNotExists(static function ($subquery) {
+                    $subquery->selectRaw('1')
+                        ->from('qa_extra_audit_requests as ear')
+                        ->whereColumn('ear.completed_audit_id', 'qa_audits.id');
+                });
+        } elseif ($selectedAuditType === 'extra') {
+            $query->whereExists(static function ($subquery) {
+                $subquery->selectRaw('1')
+                    ->from('qa_extra_audit_requests as ear')
+                    ->whereColumn('ear.completed_audit_id', 'qa_audits.id');
+            });
         }
 
 
@@ -3529,6 +3583,21 @@ class QAAuditController extends Controller
 
 
             ->withQueryString();
+
+        $pageAuditIds = $audits->getCollection()->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+        $extraAuditIdsOnPage = $pageAuditIds === [] ? [] : DB::table('qa_extra_audit_requests')
+            ->whereNotNull('completed_audit_id')
+            ->whereIn('completed_audit_id', $pageAuditIds)
+            ->pluck('completed_audit_id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+        $extraAuditLookupOnPage = array_fill_keys($extraAuditIdsOnPage, true);
+        $audits->getCollection()->transform(static function ($audit) use ($extraAuditLookupOnPage) {
+            $audit->display_audit_type = isset($extraAuditLookupOnPage[(int) $audit->id])
+                ? 'extra'
+                : (string) ($audit->audit_type ?? 'regular');
+            return $audit;
+        });
 
 
         /*
@@ -3874,17 +3943,10 @@ class QAAuditController extends Controller
 
 
         $allowedAuditTypes = [
-
-
             'all',
-
-
             'regular',
-
-
             'live',
-
-
+            'extra',
         ];
 
 

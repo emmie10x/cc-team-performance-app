@@ -62,7 +62,7 @@
             : ($durationSeconds >= 3600 ? gmdate('H:i:s', $durationSeconds) : gmdate('i:s', $durationSeconds));
         $auditDateLabel = $audit->audited_at ? \Illuminate\Support\Carbon::parse($audit->audited_at)->format('d M Y') : 'Date not recorded';
         $auditDateTimeLabel = $audit->audited_at ? \Illuminate\Support\Carbon::parse($audit->audited_at)->format('d M Y, h:i A') : 'Date not recorded';
-        $auditTypeLabel = ucfirst(str_replace('_', ' ', (string) ($audit->audit_type ?? 'Not recorded')));
+        $auditTypeLabel = ucfirst(str_replace('_', ' ', (string) (($audit->display_audit_type ?? $audit->audit_type) ?? 'Not recorded')));
     @endphp
 
     <a class="my-qa-detail-back" href="{{ route('counsellor.qa-reports.index') }}"><span aria-hidden="true">←</span> Back to My QA Reports</a>

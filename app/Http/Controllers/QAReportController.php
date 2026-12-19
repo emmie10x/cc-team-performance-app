@@ -35,26 +35,13 @@ class QAReportController extends Controller
         $user = $request->user();
         $isSuperAdmin = $user->isSuperAdmin();
 
-        // Super Admin can review QA reports across all active teams.
-        // QA users remain restricted to teams assigned to their account.
-        if ($isSuperAdmin) {
-            $teamIds = DB::table('teams')
-                ->where('is_active', true)
-                ->orderBy('name')
-                ->pluck('id')
-                ->map(fn ($id) => (int) $id)
-                ->values()
-                ->all();
-        } else {
-            // Use the canonical scope resolver so additional QA access uses
-            // the existing linked Counsellor profile team for Counsellors,
-            // while Admin/MIS/QA accounts retain their User Management teams.
-            $teamIds = collect($user->accessibleTeamIds())
-                ->map(fn ($id) => (int) $id)
-                ->unique()
-                ->values()
-                ->all();
-        }
+        // Include inactive teams in historical QA reporting. Access remains
+        // constrained by the user's effective team scope.
+        $teamIds = collect($user->accessibleTeamIds())
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
 
         if (empty($teamIds)) {
             abort(403);
@@ -510,16 +497,11 @@ class QAReportController extends Controller
 
             )
 
-            ->join(
-
+            ->leftJoin(
                 'users',
-
                 'users.id',
-
                 '=',
-
                 'qa_audits.qa_user_id'
-
             )
 
             ->whereIn(
@@ -572,7 +554,7 @@ class QAReportController extends Controller
 
                 'teams.name as team_name',
 
-                'users.name as qa_name',
+                DB::raw("COALESCE(users.name, 'Former QA user') as qa_name"),
 
             ])
 
@@ -665,6 +647,21 @@ class QAReportController extends Controller
     ? $query->get()
 
     : collect();
+
+        if ($audits->isNotEmpty()) {
+            $extraAuditIds = DB::table('qa_extra_audit_requests')
+                ->whereNotNull('completed_audit_id')
+                ->whereIn('completed_audit_id', $audits->pluck('id')->all())
+                ->pluck('completed_audit_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all();
+            $extraAuditLookup = array_fill_keys($extraAuditIds, true);
+            foreach ($audits as $audit) {
+                $audit->display_audit_type = isset($extraAuditLookup[(int) $audit->id])
+                    ? 'extra'
+                    : (string) ($audit->audit_type ?? 'regular');
+            }
+        }
 
 
 

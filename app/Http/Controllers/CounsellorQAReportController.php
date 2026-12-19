@@ -41,6 +41,17 @@ class CounsellorQAReportController extends Controller
             ->paginate(15)
             ->withQueryString();
 
+        $pageAuditIds = $audits->getCollection()->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $extraAuditIds = $pageAuditIds === [] ? [] : DB::table('qa_extra_audit_requests')
+            ->whereNotNull('completed_audit_id')
+            ->whereIn('completed_audit_id', $pageAuditIds)
+            ->pluck('completed_audit_id')->map(fn ($id) => (int) $id)->all();
+        $extraLookup = array_fill_keys($extraAuditIds, true);
+        $audits->getCollection()->transform(function ($audit) use ($extraLookup) {
+            $audit->display_audit_type = isset($extraLookup[(int) $audit->id]) ? 'extra' : (string) ($audit->audit_type ?? 'regular');
+            return $audit;
+        });
+
         return view('counsellor.qa-reports.index', [
             'counsellor' => $counsellor,
             'audits' => $audits,
@@ -67,6 +78,11 @@ class CounsellorQAReportController extends Controller
 
         // Return 404 for reports that do not belong to this counsellor.
         abort_unless($auditRecord, 404);
+
+        $auditRecord->display_audit_type = DB::table('qa_extra_audit_requests')
+            ->where('completed_audit_id', (int) $auditRecord->id)->exists()
+                ? 'extra'
+                : (string) ($auditRecord->audit_type ?? 'regular');
 
         $storedParameters = DB::table('qa_audit_parameters')
             ->where('qa_audit_id', $auditRecord->id)
