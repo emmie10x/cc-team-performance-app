@@ -11,7 +11,7 @@
    and existing dashboard styling retained; KPI cards are now clickable. --- IGNORE ---
    ================================================================ */
 .qa-dashboard {
-    --qa-navy: #172b4d;
+    --qa-navy: #0f264d;
     --qa-blue: #315efb;
     --qa-blue-dark: #244a82;
     --qa-ink: #172b49;
