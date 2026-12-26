@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\EmailVerificationPromptController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
+use App\Http\Controllers\ProfileEmailChangeController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -29,6 +30,14 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
+    // Email changes are verified separately; the active login email remains unchanged until OTP confirmation.
+    Route::post('profile/email-change/verify', [ProfileEmailChangeController::class, 'verify'])
+        ->middleware('throttle:10,1')
+        ->name('profile.email-change.verify');
+
+    Route::post('profile/email-change/resend', [ProfileEmailChangeController::class, 'resend'])
+        ->middleware('throttle:5,1')
+        ->name('profile.email-change.resend');
     Route::get('verify-email', EmailVerificationPromptController::class)
         ->name('verification.notice');
 

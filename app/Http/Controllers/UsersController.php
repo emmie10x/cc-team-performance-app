@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Models\UserLoginDailyActivity;
 use App\Models\UserLoginSession;
 use App\Services\AccessPermissionService;
+use App\Services\AccountSecurityEventService;
 
 use Illuminate\Http\RedirectResponse;
 
@@ -553,6 +554,12 @@ public function index(Request $request): View
 
         ]);
 
+        $submittedEmail = strtolower(trim((string) $validated['email']));
+        if (DB::table('user_pending_email_changes')->whereRaw('LOWER(pending_email) = ?', [$submittedEmail])->where('expires_at', '>', now())->exists()) {
+            return back()->withInput()->withErrors([
+                'email' => 'This email address is awaiting verification for another account and cannot be assigned yet.',
+            ]);
+        }
 
 
         /*
@@ -1026,6 +1033,28 @@ public function index(Request $request): View
             ],
 
         ]);
+
+        // The User Management form must not bypass the verified self-service
+        // email-change workflow. Account owners complete email changes from
+        // their profile using their current password and an OTP sent to the
+        // proposed address.
+        if (strtolower(trim((string) $validated['email'])) !== strtolower((string) $user->email)) {
+            app(AccountSecurityEventService::class)->record(
+                $request,
+                'admin_email_change_blocked',
+                'warning',
+                $user,
+                (string) $validated['email'],
+                (string) $user->email,
+                ['actor_user_id' => (int) $request->user()->id, 'source' => 'user_management']
+            );
+
+            return back()
+                ->withInput($request->except('password'))
+                ->withErrors([
+                    'email' => 'Email addresses cannot be changed from User Management. The account owner must request the change from their profile and verify the new address.',
+                ]);
+        }
 
 
 

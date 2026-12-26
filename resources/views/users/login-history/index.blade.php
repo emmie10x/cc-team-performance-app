@@ -463,13 +463,15 @@
             <div class="login-history-mini-card"><span>Failed Attempts · 24h</span><strong>{{ number_format($securitySummary['failed_24h']) }}</strong></div>
             <div class="login-history-mini-card"><span>Rate Limited · 24h</span><strong>{{ number_format($securitySummary['rate_limited_24h']) }}</strong></div>
             <div class="login-history-mini-card"><span>First-seen IPs · 30d</span><strong>{{ number_format($securitySummary['new_ips_30d']) }}</strong></div>
-            <div class="login-history-mini-card"><span>Review Window</span><strong>30 days</strong></div>
+            <div class="login-history-mini-card"><span>Account Security Events · 24h</span><strong>{{ number_format($securitySummary['account_events_24h'] ?? 0) }}</strong></div>
+            <div class="login-history-mini-card"><span>High-risk Events · 24h</span><strong>{{ number_format($securitySummary['high_risk_24h'] ?? 0) }}</strong></div>
         </section>
         <div class="login-history-note warning">A first-seen IP is a review prompt, not proof of suspicious activity. Mobile networks, home broadband and office networks can change IP addresses. Review the user, time and device context before taking action. Failed attempts never store passwords.</div>
         <section class="login-history-filter">
             <form method="GET" action="{{ route('users.login-history.index') }}" class="login-history-filters">
                 <input type="hidden" name="tab" value="security">
-                <div class="wide"><label for="security-search">Search email, user or IP</label><input id="security-search" type="text" name="security_search" value="{{ $securitySearch }}" placeholder="Email, user name or IP address"></div>
+                <div class="wide"><label for="security-search">Search email, user, event or IP</label><input id="security-search" type="text" name="security_search" value="{{ $securitySearch }}" placeholder="Email, user name, event or IP address"></div>
+                <div><label for="security-severity">Severity</label><select id="security-severity" name="security_severity"><option value="all" @selected(($securitySeverity ?? 'all') === 'all')>All severities</option><option value="info" @selected(($securitySeverity ?? 'all') === 'info')>Information</option><option value="warning" @selected(($securitySeverity ?? 'all') === 'warning')>Warning</option><option value="high" @selected(($securitySeverity ?? 'all') === 'high')>High</option></select></div>
                 <div style="display:flex;gap:6px"><button class="login-history-submit" type="submit">Filter</button><a class="login-history-reset" href="{{ route('users.login-history.index', ['tab'=>'security']) }}">Reset</a></div>
             </form>
         </section>
@@ -504,6 +506,58 @@
             </div>
             @if($failedLoginEvents && $failedLoginEvents->hasPages())<div class="login-history-pagination">{{ $failedLoginEvents->links() }}</div>@endif
         </section>
+
+        @if(!$accountSecurityTableReady)
+            <div class="login-history-note warning">Account security event monitoring is not installed yet. Run the included database migration before testing email-change monitoring.</div>
+        @else
+            <section class="login-history-table-card">
+                <div class="login-history-table-head"><div><h2>Account Security Events</h2><p>{{ $accountSecurityEvents->total() }} account security events recorded in the last 30 days</p></div></div>
+                <div class="login-history-scroll">
+                    <table class="login-history-table" style="min-width:1150px">
+                        <thead><tr><th>Account</th><th>Event</th><th>Severity</th><th>Previous Email</th><th>Requested / New Email</th><th>IP Address</th><th>Time</th></tr></thead>
+                        <tbody>
+                        @forelse($accountSecurityEvents as $event)
+                            @php
+                                $eventLabels = [
+                                    'email_change_requested' => 'Email change requested',
+                                    'email_change_otp_resent' => 'Verification code resent',
+                                    'email_change_otp_failed' => 'Incorrect verification code',
+                                    'email_change_otp_expired' => 'Verification code expired',
+                                    'email_change_completed' => 'Email change completed',
+                                    'email_change_cancelled' => 'Pending email change cancelled',
+                                    'email_change_password_failed' => 'Current password rejected',
+                                    'email_change_validation_rejected' => 'Email change validation rejected',
+                                    'email_change_duplicate_rejected' => 'Duplicate email rejected',
+                                    'email_change_rate_limited' => 'Email change rate limited',
+                                    'email_change_delivery_failed' => 'Verification email delivery failed',
+                                    'email_change_storage_failed' => 'Email-change storage failure',
+                                    'email_change_mail_not_configured' => 'Email delivery not configured',
+                                    'email_change_old_address_notification_failed' => 'Old-address notification failed',
+                                    'email_change_request_notification_failed' => 'Change-request alert to old email failed',
+                                    'pending_email_login_attempt' => 'Login attempted with pending email',
+                                    'pending_email_password_reset' => 'Password reset attempted with pending email',
+                                    'session_version_mismatch' => 'Revoked session attempted to continue',
+                                    'admin_email_change_blocked' => 'Admin email-change bypass blocked',
+                                ];
+                            @endphp
+                            <tr>
+                                <td><span class="login-history-user">{{ $event->account_name ?: 'Account unavailable' }}</span><span class="login-history-muted">{{ $event->account_email ?: ($event->user_id ? 'Deleted account' : 'Unmatched account') }}</span></td>
+                                <td>{{ $eventLabels[$event->event_type] ?? str_replace('_', ' ', ucfirst($event->event_type)) }}</td>
+                                <td><span class="login-history-level {{ $event->severity }}">{{ ucfirst($event->severity) }}</span></td>
+                                <td>{{ $event->old_email ?: '—' }}</td>
+                                <td>{{ $event->attempted_email ?: '—' }}</td>
+                                <td><span class="login-history-ip">{{ $event->ip_address ?: 'Not available' }}</span></td>
+                                <td>{{ $formatDate($event->created_at) }}</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="7" class="login-history-empty">No account security events match the selected filters in the last 30 days.</td></tr>
+                        @endforelse
+                        </tbody>
+                    </table>
+                </div>
+                @if($accountSecurityEvents->hasPages())<div class="login-history-pagination">{{ $accountSecurityEvents->links() }}</div>@endif
+            </section>
+        @endif
 
         <section class="login-history-table-card">
             <div class="login-history-table-head"><div><h2>First-seen IP Addresses</h2><p>First time an IP address was recorded for an account during the last 30 days</p></div></div>

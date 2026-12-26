@@ -173,6 +173,26 @@
 
                 </div>
 
+                {{-- Reauthentication is required only when the email address changes. --}}
+                <div class="profile-form-group">
+                    <label for="email_change_current_password">Current Password (required for email changes)</label>
+                    <input
+                        id="email_change_current_password"
+                        name="current_password"
+                        type="password"
+                        autocomplete="current-password"
+                        value=""
+                    >
+                    <div class="profile-field-help">
+                        Your current login email stays active until the new address is verified.
+                    </div>
+                    @error('current_password')
+                        <div class="profile-field-error">{{ $message }}</div>
+                    @enderror
+                    @error('email_change')
+                        <div class="profile-field-error">{{ $message }}</div>
+                    @enderror
+                </div>
 
                 {{-- Role --}}
                 <div class="profile-form-group">
@@ -258,6 +278,70 @@
         </div>
 
     </div>
+
+    {{-- =========================================================
+         PENDING EMAIL CHANGE VERIFICATION
+    ========================================================== --}}
+    @if ($pendingEmailChange || session('email_change_status') === 'email-changed')
+        <div class="profile-section">
+            <div class="profile-section-header">
+                <div>
+                    <h2>Email Address Change</h2>
+                    <p>Verify ownership of the new address before it becomes your account login email.</p>
+                </div>
+            </div>
+            <div class="profile-section-body">
+                @if (session('email_change_status') === 'email-changed')
+                    <div class="profile-success-message">
+                        Your email address has been changed and verified successfully. Other active sessions have been revoked.
+                    </div>
+                @elseif ($pendingEmailChange)
+                    <p class="profile-field-help">
+                        Pending address: <strong>{{ $pendingEmailChange->pending_email }}</strong>.
+                        Your current login email <strong>{{ $user->email }}</strong> remains active until verification.
+                        The code expires at {{ $pendingEmailChange->expires_at->timezone(config('app.timezone', 'Asia/Kolkata'))->format('d M Y, h:i A') }}.
+                    </p>
+
+                    @if (session('email_change_status') === 'verification-code-sent')
+                        <div class="profile-success-message" style="margin: 12px 0;">A verification code was sent to the pending email address.</div>
+                    @endif
+
+                    @error('email_change_code')
+                        <div class="profile-field-error" style="margin: 12px 0;">{{ $message }}</div>
+                    @enderror
+                    @error('email_change')
+                        <div class="profile-field-error" style="margin: 12px 0;">{{ $message }}</div>
+                    @enderror
+
+                    <form method="POST" action="{{ route('profile.email-change.verify') }}" class="profile-form" style="margin-top: 16px;">
+                        @csrf
+                        <div class="profile-form-group">
+                            <label for="email_change_code">Enter 6-digit verification code</label>
+                            <input
+                                id="email_change_code"
+                                name="code"
+                                type="text"
+                                inputmode="numeric"
+                                autocomplete="one-time-code"
+                                pattern="[0-9]{6}"
+                                minlength="6"
+                                maxlength="6"
+                                required
+                            >
+                        </div>
+                        <div class="profile-form-actions">
+                            <button type="submit" class="profile-primary-button">Verify New Email</button>
+                        </div>
+                    </form>
+
+                    <form method="POST" action="{{ route('profile.email-change.resend') }}" style="margin-top: 10px;">
+                        @csrf
+                        <button type="submit" class="profile-primary-button">Resend Verification Code</button>
+                    </form>
+                @endif
+            </div>
+        </div>
+    @endif
 
 
     {{-- =========================================================

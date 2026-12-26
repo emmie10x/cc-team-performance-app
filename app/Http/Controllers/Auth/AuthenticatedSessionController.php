@@ -31,6 +31,12 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
+        // Store the session security version on every fresh login. The web
+        // middleware uses it to revoke concurrent sessions after account changes.
+        if ($user = $request->user()) {
+            $request->session()->put('auth_session_version', (int) ($user->session_version ?? 1));
+        }
+
         // Create the history record only after authentication succeeds.
         if ($user = $request->user()) {
             $loginActivity->startSession($request, $user);

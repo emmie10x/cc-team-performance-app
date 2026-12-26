@@ -787,7 +787,7 @@ Route::middleware(['auth', 'role:super_admin'])->group(function () {
 
         'update',
 
-    ])->name('profile.update');
+    ])->middleware('throttle:10,1')->name('profile.update');
 
     Route::delete('/profile', [
 
@@ -1155,3 +1155,4 @@ require __DIR__ . '/support.php';
 require __DIR__ . '/application-reports.php';
 
 require __DIR__ . '/auth.php';
+
