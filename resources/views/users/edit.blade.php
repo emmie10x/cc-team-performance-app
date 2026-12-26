@@ -80,7 +80,12 @@
                     type="email"
                     value="{{ old('email', $user->email) }}"
                     required
+                    readonly
                 >
+                <small>Email changes must be requested by the account owner from their profile and verified using a code sent to the new address.</small>
+                @error('email')
+                    <div class="user-form-error">{{ $message }}</div>
+                @enderror
             </div>
 
 

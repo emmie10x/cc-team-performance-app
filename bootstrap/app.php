@@ -19,7 +19,16 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => \App\Http\Middleware\RoleMiddleware::class,
         ]);
 
-        // Run the granular permission check after route matching for all web routes.
+        // Require every authenticated web account to complete one-time email verification.
+        // The verification screen, OTP endpoints and logout remain accessible.
+        $middleware->appendToGroup('web', \App\Http\Middleware\RequireVerifiedEmail::class);
+
+        // Enforce the account session-version marker for all authenticated web requests.
+        // Email changes rotate the version so every other active session is revoked,
+        // including deployments that use file-backed sessions.
+        $middleware->appendToGroup('web', \App\Http\Middleware\EnsureCurrentSessionVersion::class);
+
+        // Run the granular permission check after the session security check.
         // Unmapped routes retain their existing role/controller protection.
         $middleware->appendToGroup('web', \App\Http\Middleware\AccessPermissionMiddleware::class);
     })

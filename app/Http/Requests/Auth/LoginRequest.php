@@ -3,6 +3,8 @@
 namespace App\Http\Requests\Auth;
 
 use App\Models\UserLoginSecurityEvent;
+use App\Models\UserPendingEmailChange;
+use App\Services\AccountSecurityEventService;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -44,6 +46,30 @@ class LoginRequest extends FormRequest
     public function authenticate(): void
     {
         $this->ensureIsNotRateLimited();
+
+        $submittedEmail = Str::lower(trim((string) $this->input('email', '')));
+        $pendingChange = UserPendingEmailChange::query()
+            ->whereRaw('LOWER(pending_email) = ?', [$submittedEmail])
+            ->where('expires_at', '>', now())
+            ->first();
+
+        if ($pendingChange) {
+            app(AccountSecurityEventService::class)->record(
+                $this,
+                'pending_email_login_attempt',
+                'warning',
+                $pendingChange->user,
+                $submittedEmail,
+                (string) ($pendingChange->user?->email ?? ''),
+                ['result' => 'rejected_pending_address_is_not_login_identity']
+            );
+            RateLimiter::hit($this->throttleKey());
+            $this->recordSecurityEvent('invalid_credentials');
+
+            throw ValidationException::withMessages([
+                'email' => trans('auth.failed'),
+            ]);
+        }
 
         if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());

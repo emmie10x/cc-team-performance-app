@@ -63,6 +63,7 @@ class UserLoginHistoryController extends Controller
             'inactivity_role' => ['nullable', 'in:all,super_admin,admin,mis,qa,counsellor'],
             'inactivity_search' => ['nullable', 'string', 'max:255'],
             'security_search' => ['nullable', 'string', 'max:255'],
+            'security_severity' => ['nullable', 'in:all,info,warning,high'],
         ]);
 
         $activityDate = (string) $request->query('activity_date', $today);
@@ -98,6 +99,8 @@ class UserLoginHistoryController extends Controller
         $inactivityCounts = null;
         $failedLoginEvents = null;
         $newIpLogins = null;
+        $accountSecurityEvents = null;
+        $accountSecuritySummary = ['events_24h' => 0, 'high_24h' => 0];
         $securitySummary = null;
 
         if ($tab === 'sessions') {
@@ -229,8 +232,15 @@ class UserLoginHistoryController extends Controller
             $since30Days = $now->copy()->subDays(30);
             $since24Hours = $now->copy()->subDay()->toDateTimeString();
             $securitySearch = trim((string) $request->query('security_search', ''));
+            $securitySeverity = (string) $request->query('security_severity', 'all');
 
             $failedLoginEvents = null;
+            $accountSecurityEvents = null;
+            $accountSecuritySummary = [
+                'events_24h' => 0,
+                'high_24h' => 0,
+            ];
+
             if (Schema::hasTable('user_login_security_events')) {
                 $failedQuery = DB::table('user_login_security_events as event')
                     ->leftJoin('users as account', 'account.id', '=', 'event.user_id')
@@ -249,6 +259,44 @@ class UserLoginHistoryController extends Controller
                     ->orderByDesc('event.attempted_at');
 
                 $failedLoginEvents = $failedQuery->paginate(15, ['*'], 'failed_page')->withQueryString();
+            }
+
+            if (Schema::hasTable('account_security_events')) {
+                $accountEventsQuery = DB::table('account_security_events as event')
+                    ->leftJoin('users as account', 'account.id', '=', 'event.user_id')
+                    ->where('event.created_at', '>=', $since30Days->toDateTimeString())
+                    ->select([
+                        'event.*',
+                        'account.name as account_name',
+                        'account.email as account_email',
+                        'account.role as account_role',
+                    ])
+                    ->when($securitySeverity !== 'all', function ($query) use ($securitySeverity) {
+                        $query->where('event.severity', $securitySeverity);
+                    })
+                    ->when($securitySearch !== '', function ($query) use ($securitySearch) {
+                        $query->where(function ($nested) use ($securitySearch) {
+                            $nested->where('event.attempted_email', 'like', '%' . $securitySearch . '%')
+                                ->orWhere('event.old_email', 'like', '%' . $securitySearch . '%')
+                                ->orWhere('event.ip_address', 'like', '%' . $securitySearch . '%')
+                                ->orWhere('event.event_type', 'like', '%' . $securitySearch . '%')
+                                ->orWhere('account.name', 'like', '%' . $securitySearch . '%')
+                                ->orWhere('account.email', 'like', '%' . $securitySearch . '%');
+                        });
+                    })
+                    ->orderByDesc('event.created_at');
+
+                $accountSecurityEvents = $accountEventsQuery
+                    ->paginate(20, ['*'], 'account_security_page')
+                    ->withQueryString();
+
+                $accountSecuritySummary = [
+                    'events_24h' => (int) DB::table('account_security_events')
+                        ->where('created_at', '>=', $since24Hours)->count(),
+                    'high_24h' => (int) DB::table('account_security_events')
+                        ->where('severity', 'high')
+                        ->where('created_at', '>=', $since24Hours)->count(),
+                ];
             }
 
             $newIpQuery = $this->firstSeenIpQuery($since30Days)
@@ -271,6 +319,8 @@ class UserLoginHistoryController extends Controller
                     ? (int) DB::table('user_login_security_events')->where('event_type', 'rate_limited')->where('attempted_at', '>=', $since24Hours)->count()
                     : 0,
                 'new_ips_30d' => (clone $this->firstSeenIpQuery($since30Days))->count(),
+                'account_events_24h' => $accountSecuritySummary['events_24h'],
+                'high_risk_24h' => $accountSecuritySummary['high_24h'],
             ];
         }
 
@@ -285,9 +335,13 @@ class UserLoginHistoryController extends Controller
             'inactivityLevel' => (string) $request->query('inactivity_level', 'all'),
             'failedLoginEvents' => $failedLoginEvents,
             'newIpLogins' => $newIpLogins,
+            'accountSecurityEvents' => $accountSecurityEvents,
+            'accountSecuritySummary' => $accountSecuritySummary,
+            'accountSecurityTableReady' => Schema::hasTable('account_security_events'),
             'securitySummary' => $securitySummary,
             'securityTableReady' => Schema::hasTable('user_login_security_events'),
             'securitySearch' => (string) $request->query('security_search', ''),
+            'securitySeverity' => (string) $request->query('security_severity', 'all'),
             'filters' => $this->filterValues($request),
             'summary' => $summary,
         ]);

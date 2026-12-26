@@ -152,6 +152,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'session_version' => 'integer',
             'password' => 'hashed',
             'is_active' => 'boolean',
             'role' => UserRole::class,

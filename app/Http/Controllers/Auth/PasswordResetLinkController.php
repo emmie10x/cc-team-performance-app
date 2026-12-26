@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use App\Models\UserPendingEmailChange;
+use App\Services\AccountSecurityEventService;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -29,6 +31,28 @@ class PasswordResetLinkController extends Controller
         $request->validate([
             'email' => ['required', 'email'],
         ]);
+
+        $email = strtolower(trim((string) $request->input('email')));
+        $pendingChange = UserPendingEmailChange::query()
+            ->whereRaw('LOWER(pending_email) = ?', [$email])
+            ->where('expires_at', '>', now())
+            ->first();
+
+        if ($pendingChange) {
+            app(AccountSecurityEventService::class)->record(
+                $request,
+                'pending_email_password_reset',
+                'warning',
+                $pendingChange->user,
+                $email,
+                (string) ($pendingChange->user?->email ?? ''),
+                ['result' => 'rejected_pending_address_is_not_account_identity']
+            );
+
+            // Keep the response indistinguishable from a normal reset request,
+            // but never issue a recovery link to an address awaiting verification.
+            return back()->with('status', __(Password::RESET_LINK_SENT));
+        }
 
         // We will send the password reset link to this user. Once we have attempted
         // to send the link, we will examine the response then see the message we
