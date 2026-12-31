@@ -10,7 +10,8 @@
    QA DASHBOARD — SUPER ADMIN / MIS VISUAL THEME
    Existing dashboard styling retained; KPI cards are now clickable and open a modal window with detailed audit information.
    and existing dashboard styling retained; KPI cards are now clickable. --- IGNORE ---
-   ================================================================ */
+   ================================================================
+*/
 
 .qa-dashboard {
     --qa-navy: #0f264d;
